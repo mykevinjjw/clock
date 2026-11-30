@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.clockalarm.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.clockalarm.app'
+        minSdk 30
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // 用 debug 金鑰簽章，產生的 APK 可以直接安裝
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        disable 'ApplySharedPref', 'OldTargetApi', 'GradleDependency', 'LockedOrientationActivity', 'DiscouragedApi', 'DrawAllocation', 'StaticFieldLeak'
+    }
+}

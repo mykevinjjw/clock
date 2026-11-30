@@ -1,0 +1,169 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="鬧鐘" Width="480" Height="880" MinWidth="400" MinHeight="560"
+        Background="{DynamicResource WindowBg}" Foreground="{DynamicResource BrText}"
+        FontFamily="{DynamicResource UiFont}" FontSize="14"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+  <Grid ClipToBounds="True">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <Ellipse Grid.RowSpan="2" Width="760" Height="420" VerticalAlignment="Top" Margin="0,-240,0,0"
+             Fill="{DynamicResource AccentGlow}" IsHitTestVisible="False"/>
+
+    <!-- 分頁 -->
+    <Border Margin="18,16,52,6" Padding="4" CornerRadius="14" Background="{DynamicResource BrCard}"
+            BorderBrush="{DynamicResource BrLine}" BorderThickness="1">
+      <UniformGrid Columns="3">
+        <RadioButton x:Name="tabAlarm" Style="{StaticResource TabBtn}" Content="鬧鐘" GroupName="tabs" IsChecked="True"/>
+        <RadioButton x:Name="tabTimer" Style="{StaticResource TabBtn}" Content="計時器" GroupName="tabs"/>
+        <RadioButton x:Name="tabSw" Style="{StaticResource TabBtn}" Content="碼錶" GroupName="tabs"/>
+      </UniformGrid>
+    </Border>
+
+    <!-- ================= 鬧鐘 ================= -->
+    <Grid x:Name="pageAlarm" Grid.Row="1">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="18,10,18,100">
+          <Canvas x:Name="clockFace" Width="160" Height="160" HorizontalAlignment="Center"/>
+          <TextBlock HorizontalAlignment="Center" Margin="0,8,0,0">
+            <Run x:Name="txtNowHM" FontFamily="{DynamicResource NumFont}" FontWeight="Light" FontSize="46"/><Run
+                 x:Name="txtNowS" FontFamily="{DynamicResource NumFont}" FontWeight="Light" FontSize="22" Foreground="{DynamicResource BrMuted}"/>
+          </TextBlock>
+          <TextBlock x:Name="txtDate" HorizontalAlignment="Center" Foreground="{DynamicResource BrMuted}"/>
+          <Border x:Name="nextPill" HorizontalAlignment="Center" Margin="0,12,0,0" Padding="14,6" CornerRadius="15" BorderThickness="1">
+            <TextBlock x:Name="txtNext" FontSize="13"/>
+          </Border>
+
+          <TextBlock Text="鬧鐘" Style="{StaticResource SectionTitle}"/>
+          <StackPanel x:Name="listAlarms"/>
+
+          <TextBlock Text="設定" Style="{StaticResource SectionTitle}"/>
+          <Border Style="{StaticResource CardBox}">
+            <StackPanel>
+              <DockPanel Margin="0,12">
+                <ComboBox x:Name="cbSnooze" DockPanel.Dock="Right" Width="120"/>
+                <TextBlock Text="貪睡時間" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <CheckBox x:Name="swMaxVol" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="響鈴時系統音量調到最大"/>
+                  <TextBlock Text="關閉時照每個鬧鐘的音量設定電腦音量；都會解除靜音，關掉鬧鐘後恢復原本音量" Style="{StaticResource Desc}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <CheckBox x:Name="swFullscreen" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="全螢幕響鈴"/>
+                  <TextBlock Text="響鈴時蓋住整個螢幕（包含工作列）" Style="{StaticResource Desc}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <CheckBox x:Name="swSecondary" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="響鈴時關閉副螢幕"/>
+                  <TextBlock Text="只留主螢幕顯示，關掉鬧鐘後自動恢復（有接多個螢幕時）" Style="{StaticResource Desc}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <CheckBox x:Name="swWake" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="從睡眠中喚醒電腦"/>
+                  <TextBlock Text="電腦睡眠時，鬧鐘時間快到會自動喚醒（關機無效）" Style="{StaticResource Desc}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <CheckBox x:Name="swAutostart" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="開機時自動啟動"/>
+                  <TextBlock Text="在背景啟動，縮在系統匣" Style="{StaticResource Desc}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <StackPanel x:Name="swatches" Orientation="Horizontal" DockPanel.Dock="Right"/>
+                <TextBlock Text="主題顏色" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <StackPanel Margin="0,12">
+                <DockPanel>
+                  <Button x:Name="btnImport" Style="{StaticResource SmallGhost}" Content="＋ 匯入" DockPanel.Dock="Right"/>
+                  <TextBlock Text="我的音樂" VerticalAlignment="Center"/>
+                </DockPanel>
+                <StackPanel x:Name="musicList" Margin="0,8,0,0"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="關閉視窗會縮到系統匣，鬧鐘照常運作" HorizontalAlignment="Center" FontSize="12"
+                     Foreground="{DynamicResource BrMuted}" Margin="0,14,0,0"/>
+        </StackPanel>
+      </ScrollViewer>
+      <Button x:Name="btnAdd" Style="{StaticResource FabBtn}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,26,26" ToolTip="新增鬧鐘"/>
+    </Grid>
+
+    <!-- ================= 計時器 ================= -->
+    <Grid x:Name="pageTimer" Grid.Row="1" Visibility="Collapsed">
+      <StackPanel x:Name="timerIdle" Margin="22,30,22,0">
+        <StackPanel x:Name="timerSpins" Orientation="Horizontal" HorizontalAlignment="Center"/>
+        <WrapPanel x:Name="timerPresets" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+        <TextBlock Text="結束時的鈴聲" Style="{StaticResource FieldLabel}" Margin="0,24,0,6"/>
+        <DockPanel>
+          <Button x:Name="btnTimerPlay" Style="{StaticResource PlayBtn}" DockPanel.Dock="Right" Margin="8,0,0,0" Content="▶"/>
+          <ComboBox x:Name="cbTimerSound"/>
+        </DockPanel>
+        <Button x:Name="btnTimerStart" Style="{StaticResource BigBtn}" Content="開始" HorizontalAlignment="Center" Margin="0,26,0,0"/>
+      </StackPanel>
+      <StackPanel x:Name="timerRun" Visibility="Collapsed" Margin="18,26,18,0">
+        <Grid Width="260" Height="260">
+          <Ellipse Stroke="{DynamicResource BrCardHover}" StrokeThickness="10" Margin="5"/>
+          <Path x:Name="timerArc" Stroke="{DynamicResource Accent}" StrokeThickness="10" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock x:Name="txtTimerRemain" FontFamily="{DynamicResource NumFont}" FontWeight="Light" FontSize="50" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="txtTimerEnd" Foreground="{DynamicResource BrMuted}" FontSize="13" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0">
+          <Button x:Name="btnTimerCancel" Style="{StaticResource BigGhost}" Content="取消" MinWidth="100"/>
+          <Button x:Name="btnTimerAdd" Style="{StaticResource BigGhost}" Content="+1 分鐘" MinWidth="100"/>
+          <Button x:Name="btnTimerPause" Style="{StaticResource BigBtn}" Content="暫停" MinWidth="100"/>
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- ================= 碼錶 ================= -->
+    <Grid x:Name="pageSw" Grid.Row="1" Visibility="Collapsed">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <TextBlock HorizontalAlignment="Center" Margin="0,44,0,24">
+        <Run x:Name="txtSwMain" Text="00:00" FontFamily="{DynamicResource NumFont}" FontWeight="ExtraLight" FontSize="66"/><Run
+             x:Name="txtSwCs" Text=".00" FontFamily="{DynamicResource NumFont}" FontWeight="ExtraLight" FontSize="36" Foreground="{DynamicResource BrMuted}"/>
+      </TextBlock>
+      <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
+        <Button x:Name="btnSwLap" Style="{StaticResource BigGhost}" Content="計圈" IsEnabled="False"/>
+        <Button x:Name="btnSwStart" Style="{StaticResource BigBtn}" Content="開始"/>
+      </StackPanel>
+      <ScrollViewer Grid.Row="2" Margin="22,22,22,12" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel x:Name="swLaps"/>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- 小提示 -->
+    <Border x:Name="toast" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,100"
+            Padding="18,10" CornerRadius="18" Background="#F21E2434" BorderBrush="{DynamicResource BrLine}" BorderThickness="1"
+            Opacity="0" IsHitTestVisible="False">
+      <TextBlock x:Name="txtToast"/>
+    </Border>
+  </Grid>
+</Window>

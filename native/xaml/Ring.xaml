@@ -1,0 +1,41 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="鬧鐘" WindowStyle="None" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="True"
+        Background="#07080C" Foreground="{DynamicResource BrText}"
+        FontFamily="{DynamicResource UiFont}" FontSize="14" UseLayoutRounding="True">
+  <Grid x:Name="root">
+    <Border x:Name="strobe" Background="#FF3B30" Opacity="0" IsHitTestVisible="False"/>
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+      <Grid x:Name="pulse" Width="210" Height="210" HorizontalAlignment="Center">
+        <Image x:Name="bell" Width="96" Height="96" RenderTransformOrigin="0.5,0.35"/>
+      </Grid>
+      <TextBlock x:Name="txtTime" FontFamily="{DynamicResource NumFont}" FontWeight="Light" FontSize="84" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+      <TextBlock x:Name="txtLabel" FontSize="22" Foreground="{DynamicResource BrMuted}" HorizontalAlignment="Center"
+                 TextWrapping="Wrap" TextAlignment="Center" MaxWidth="600"/>
+      <TextBlock x:Name="txtNote" FontSize="14" Foreground="{DynamicResource BrWarn}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+      <!-- 滑動關閉 -->
+      <Grid x:Name="slideTrack" Width="340" Height="64" Margin="0,26,0,0" HorizontalAlignment="Center">
+        <Border CornerRadius="32" Background="#1FFFFFFF" BorderBrush="{DynamicResource BrLine}" BorderThickness="1"/>
+        <Border x:Name="slideFill" CornerRadius="32" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Left" Width="64"/>
+        <TextBlock x:Name="slideText" Text="滑動關閉  ›››" FontSize="17" Foreground="{DynamicResource BrText}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="44,0,0,0" IsHitTestVisible="False"/>
+        <Canvas>
+          <Thumb x:Name="slideKnob" Width="56" Height="56" Canvas.Left="4" Canvas.Top="4" Cursor="Hand">
+            <Thumb.Template>
+              <ControlTemplate>
+                <Grid>
+                  <Ellipse Fill="{DynamicResource Accent}">
+                    <Ellipse.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.5"/></Ellipse.Effect>
+                  </Ellipse>
+                  <Path Data="M0,0 L7,8 L0,16" Stroke="White" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                        StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                </Grid>
+              </ControlTemplate>
+            </Thumb.Template>
+          </Thumb>
+        </Canvas>
+      </Grid>
+      <Button x:Name="btnSnooze" Style="{StaticResource BigGhost}" MinWidth="160" Content="貪睡" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+    </StackPanel>
+  </Grid>
+</Window>

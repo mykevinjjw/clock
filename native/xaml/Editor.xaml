@@ -1,0 +1,73 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="編輯鬧鐘" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Foreground="{DynamicResource BrText}"
+        FontFamily="{DynamicResource UiFont}" FontSize="14" UseLayoutRounding="True">
+  <Border x:Name="root" Margin="12" CornerRadius="20" Background="{DynamicResource DialogBg}"
+          BorderBrush="{DynamicResource BrLine}" BorderThickness="1" Padding="22,18,22,22">
+    <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.6"/></Border.Effect>
+    <StackPanel>
+      <TextBlock x:Name="txtTitle" Text="新增鬧鐘" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+      <StackPanel x:Name="timeSpins" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+
+      <TextBlock Text="標籤" Style="{StaticResource FieldLabel}"/>
+      <TextBox x:Name="tbLabel" Style="{StaticResource Input}" MaxLength="40"/>
+
+      <TextBlock Text="重複" Style="{StaticResource FieldLabel}"/>
+      <UniformGrid x:Name="days" Columns="7"/>
+      <WrapPanel x:Name="dayPresets" Margin="0,10,0,0"/>
+
+      <TextBlock Text="鈴聲" Style="{StaticResource FieldLabel}"/>
+      <DockPanel>
+        <Button x:Name="btnPlay" Style="{StaticResource PlayBtn}" DockPanel.Dock="Right" Margin="8,0,0,0" Content="▶"/>
+        <ComboBox x:Name="cbSound"/>
+      </DockPanel>
+
+      <TextBlock Text="音量（電腦實際音量）" Style="{StaticResource FieldLabel}"/>
+      <DockPanel>
+        <TextBlock Text="小" DockPanel.Dock="Left" Foreground="{DynamicResource BrMuted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <TextBlock x:Name="txtVol" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="{DynamicResource BrMuted}" VerticalAlignment="Center"/>
+        <TextBlock Text="大" DockPanel.Dock="Right" Foreground="{DynamicResource BrMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        <Slider x:Name="sVolume" Minimum="5" Maximum="100" SmallChange="5" LargeChange="10"/>
+      </DockPanel>
+
+      <TextBlock Text="叫醒強度" Style="{StaticResource FieldLabel}"/>
+      <Border Background="#2E000000" BorderBrush="{DynamicResource BrLine}" BorderThickness="1" CornerRadius="14" Padding="14,10">
+        <StackPanel>
+          <DockPanel Margin="0,2,0,4">
+            <TextBlock Text="貪睡" Width="60" VerticalAlignment="Center"/>
+            <ComboBox x:Name="cbSnoozeLimit"/>
+          </DockPanel>
+          <CheckBox x:Name="ckEscalate" Style="{StaticResource Check}">
+            <StackPanel>
+              <TextBlock Text="越響越大聲"/>
+              <TextBlock Text="1 分鐘沒關掉 → 換成消防警鈴、畫面閃爍（音量不變）" Style="{StaticResource Desc}"/>
+            </StackPanel>
+          </CheckBox>
+          <CheckBox x:Name="ckFade" Style="{StaticResource Check}">
+            <StackPanel>
+              <TextBlock Text="溫和喚醒"/>
+              <TextBlock Text="一開始很小聲，30 秒內逐漸變大" Style="{StaticResource Desc}"/>
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
+
+      <CheckBox x:Name="ckSkip" Style="{StaticResource Check}" Margin="2,12,0,0">
+        <TextBlock x:Name="txtSkip" Text="跳過下一次"/>
+      </CheckBox>
+
+      <Grid Margin="0,18,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Button x:Name="btnDelete" Style="{StaticResource DangerBtn}" Content="刪除" Margin="0,0,10,0"/>
+        <Button x:Name="btnCancel" Grid.Column="1" Style="{StaticResource GhostBtn}" Content="取消" Margin="0,0,10,0"/>
+        <Button x:Name="btnSave" Grid.Column="2" Style="{StaticResource Btn}" Content="儲存" IsDefault="True"/>
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

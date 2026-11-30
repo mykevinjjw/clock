@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#4F9CFF</item>
+        <item name="android:colorAccent">#4F9CFF</item>
+        <item name="android:colorControlActivated">#4F9CFF</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:textColorPrimary">#E8ECF4</item>
+        <item name="android:textColorSecondary">#8A93A6</item>
+    </style>
+
+    <style name="RingTheme" parent="AppTheme">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">#07080C</item>
+    </style>
+
+    <style name="DialogTheme" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#4F9CFF</item>
+        <item name="android:colorControlActivated">#4F9CFF</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:textColorPrimary">#E8ECF4</item>
+    </style>
+
+    <!-- 編輯鬧鐘的時鐘錶盤（深色） -->
+    <style name="PickerTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#4F9CFF</item>
+        <item name="android:colorControlActivated">#4F9CFF</item>
+        <item name="android:colorPrimary">#4F9CFF</item>
+        <item name="android:textColorPrimary">#E8ECF4</item>
+        <item name="android:textColorSecondary">#8A93A6</item>
+        <item name="android:timePickerStyle">@style/PickerStyle</item>
+    </style>
+
+    <style name="PickerStyle" parent="android:Widget.Material.TimePicker">
+        <item name="android:timePickerMode">clock</item>
+        <item name="android:headerBackground">@android:color/transparent</item>
+        <item name="android:numbersBackgroundColor">#1E2433</item>
+        <item name="android:numbersSelectorColor">#4F9CFF</item>
+        <item name="android:numbersTextColor">#E8ECF4</item>
+    </style>
+
+    <color name="bg">#0B0D14</color>
+</resources>
