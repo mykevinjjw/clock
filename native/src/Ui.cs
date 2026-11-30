@@ -85,6 +85,30 @@ namespace Clock
             w.StateChanged += (s, e) => root.Margin = w.WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
         }
 
+        /// <summary>在視窗右上角（關閉鈕左邊）加一顆小圓形圖示按鈕；回傳按鈕本身方便切換外觀</summary>
+        public static Border AddCaptionIcon(Window w, string glyph, string tip, double right, Action act)
+        {
+            var root = (Grid)w.Content;
+            var t = new TextBlock
+            {
+                Text = glyph, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets")
+            };
+            t.SetResourceReference(TextBlock.ForegroundProperty, "BrMuted");
+            var b = new Border
+            {
+                Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Child = t, Cursor = Cursors.Hand,
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 22, right, 0),
+                Background = Brushes.Transparent, ToolTip = tip
+            };
+            b.MouseEnter += (s, e) => { b.Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)); t.SetResourceReference(TextBlock.ForegroundProperty, "BrText"); };
+            b.MouseLeave += (s, e) => { b.Background = Brushes.Transparent; t.SetResourceReference(TextBlock.ForegroundProperty, b.Tag as string ?? "BrMuted"); };
+            b.MouseLeftButtonDown += (s, e) => e.Handled = true;
+            b.MouseLeftButtonUp += (s, e) => { e.Handled = true; if (b.IsMouseOver) act(); };
+            root.Children.Add(b);
+            return b;
+        }
+
         static Border CaptionButton(string glyph, bool isClose, Action act)
         {
             var t = new TextBlock

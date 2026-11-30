@@ -57,7 +57,8 @@ public class MainActivity extends Activity {
     TextView previewBtn;
 
     FrameLayout content;
-    View pageAlarm, pageTimer, pageSw;
+    View pageAlarm, pageTimer, pageSw, pageSet;
+    TextView btnGear;
     TextView[] tabs = new TextView[3];
     int tab = 0;
 
@@ -214,7 +215,15 @@ public class MainActivity extends Activity {
             tabs[i] = t;
             tabBar.addView(t, Ui.lp(0, Ui.WRAP, 1));
         }
-        main.addView(tabBar, Ui.margins(this, Ui.lp(Ui.MATCH, Ui.WRAP), 18, 14, 18, 4));
+        LinearLayout top = Ui.row(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(tabBar, Ui.lp(0, Ui.WRAP, 1));
+        btnGear = Ui.text(this, "⚙︎", 22, Ui.MUTED);
+        btnGear.setGravity(Gravity.CENTER);
+        btnGear.setContentDescription("設定");
+        btnGear.setOnClickListener(v -> selectTab(tab == 3 ? 0 : 3));
+        top.addView(btnGear, Ui.margins(this, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)), 8, 0, 0, 0));
+        main.addView(top, Ui.margins(this, Ui.lp(Ui.MATCH, Ui.WRAP), 18, 14, 12, 4));
 
         content = new FrameLayout(this);
         main.addView(content, Ui.lp(Ui.MATCH, 0, 1));
@@ -224,13 +233,15 @@ public class MainActivity extends Activity {
         content.addView(pageAlarm, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         content.addView(pageTimer, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         content.addView(pageSw, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+        pageSet = buildSettingsPage();
+        content.addView(pageSet, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         setContentView(root);
         selectTab(tab);
     }
 
     void selectTab(int k) {
         tab = k;
-        Store.prefs(this).edit().putInt("tab", k).apply();
+        if (k < 3) Store.prefs(this).edit().putInt("tab", k).apply();
         for (int i = 0; i < 3; i++) {
             tabs[i].setTextColor(i == k ? Color.WHITE : Ui.MUTED);
             tabs[i].setBackground(i == k ? Ui.round(this, Ui.ACCENT, 12, 0) : null);
@@ -238,6 +249,8 @@ public class MainActivity extends Activity {
         pageAlarm.setVisibility(k == 0 ? View.VISIBLE : View.GONE);
         pageTimer.setVisibility(k == 1 ? View.VISIBLE : View.GONE);
         pageSw.setVisibility(k == 2 ? View.VISIBLE : View.GONE);
+        pageSet.setVisibility(k == 3 ? View.VISIBLE : View.GONE);
+        btnGear.setTextColor(k == 3 ? Ui.ACCENT : Ui.MUTED);
         stopPreview();
         h.removeCallbacks(loop);
         h.post(loop);
@@ -256,7 +269,7 @@ public class MainActivity extends Activity {
             txtDate.setText(new SimpleDateFormat("yyyy 年 M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE).format(new Date(now)));
             if (now / 1000 % 15 == 0) renderNext();
         } else if (tab == 1) renderTimerTick();
-        else renderSwTick();
+        else if (tab == 2) renderSwTick();
     }
 
     // =====================================================================
@@ -293,11 +306,6 @@ public class MainActivity extends Activity {
         listAlarms = Ui.col(this);
         col.addView(listAlarms, Ui.lp(Ui.MATCH, Ui.WRAP));
 
-        col.addView(Ui.section(this, "設定"));
-        col.addView(buildSettings(), Ui.lp(Ui.MATCH, Ui.WRAP));
-        TextView foot = Ui.text(this, "鬧鐘由系統排程，關掉 App 或螢幕也會準時響", 12, Ui.MUTED);
-        foot.setGravity(Gravity.CENTER);
-        col.addView(foot, Ui.margins(this, Ui.lp(Ui.MATCH, Ui.WRAP), 0, 14, 0, 0));
 
         // 新增按鈕
         TextView fab = Ui.light(this, "+", 34, Color.WHITE);
@@ -534,6 +542,27 @@ public class MainActivity extends Activity {
     }
 
     // ---------- 設定 ----------
+    /** 設定頁（按右上角齒輪打開） */
+    View buildSettingsPage() {
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout col = Ui.col(this);
+        col.setPadding(Ui.dp(this, 18), Ui.dp(this, 4), Ui.dp(this, 18), Ui.dp(this, 40));
+        sv.addView(col);
+        col.addView(Ui.section(this, "設定"));
+        col.addView(buildSettings(), Ui.lp(Ui.MATCH, Ui.WRAP));
+        TextView foot = Ui.text(this, "鬧鐘由系統排程，關掉 App 或螢幕也會準時響", 12, Ui.MUTED);
+        foot.setGravity(Gravity.CENTER);
+        col.addView(foot, Ui.margins(this, Ui.lp(Ui.MATCH, Ui.WRAP), 0, 14, 0, 0));
+        return sv;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (tab == 3) { selectTab(0); return; }
+        super.onBackPressed();
+    }
+
     View buildSettings() {
         LinearLayout card = Ui.col(this);
         card.setPadding(Ui.dp(this, 18), Ui.dp(this, 4), Ui.dp(this, 18), Ui.dp(this, 4));

@@ -31,7 +31,9 @@ namespace Clock
 
         // 主視窗元件
         readonly RadioButton tabAlarm, tabTimer, tabSw;
-        readonly Grid pageAlarm, pageTimer, pageSw;
+        readonly Grid pageAlarm, pageTimer, pageSw, pageSettings;
+        readonly RadioButton tabSet;
+        Border btnGear;
         readonly Canvas clockFace;
         readonly System.Windows.Documents.Run txtNowHM, txtNowS, txtSwMain, txtSwCs;
         readonly TextBlock txtDate, txtNext, txtToast, txtTimerRemain, txtTimerEnd;
@@ -63,6 +65,7 @@ namespace Clock
             Func<string, object> f = n => Win.FindName(n);
             tabAlarm = (RadioButton)f("tabAlarm"); tabTimer = (RadioButton)f("tabTimer"); tabSw = (RadioButton)f("tabSw");
             pageAlarm = (Grid)f("pageAlarm"); pageTimer = (Grid)f("pageTimer"); pageSw = (Grid)f("pageSw");
+            pageSettings = (Grid)f("pageSettings"); tabSet = (RadioButton)f("tabSet");
             clockFace = (Canvas)f("clockFace");
             txtNowHM = (System.Windows.Documents.Run)f("txtNowHM"); txtNowS = (System.Windows.Documents.Run)f("txtNowS");
             txtSwMain = (System.Windows.Documents.Run)f("txtSwMain"); txtSwCs = (System.Windows.Documents.Run)f("txtSwCs");
@@ -250,14 +253,27 @@ namespace Clock
                 pageAlarm.Visibility = tabAlarm.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
                 pageTimer.Visibility = tabTimer.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
                 pageSw.Visibility = tabSw.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+                bool set = tabSet.IsChecked == true;
+                pageSettings.Visibility = set ? Visibility.Visible : Visibility.Collapsed;
+                if (btnGear != null)
+                {
+                    btnGear.Tag = set ? "Accent" : null;
+                    ((TextBlock)btnGear.Child).SetResourceReference(TextBlock.ForegroundProperty, set ? "Accent" : "BrMuted");
+                }
                 Tick();
             };
-            tabAlarm.Checked += sw; tabTimer.Checked += sw; tabSw.Checked += sw;
+            tabAlarm.Checked += sw; tabTimer.Checked += sw; tabSw.Checked += sw; tabSet.Checked += sw;
+            // 右上角齒輪：開關設定頁（再按一次回到鬧鐘）
+            btnGear = Ui.AddCaptionIcon(Win, "", "設定", 48, () =>
+            {
+                if (tabSet.IsChecked == true) tabAlarm.IsChecked = true;
+                else tabSet.IsChecked = true;
+            });
         }
 
         public void SelectTab(int i)
         {
-            (i == 0 ? tabAlarm : i == 1 ? tabTimer : tabSw).IsChecked = true;
+            (i == 0 ? tabAlarm : i == 1 ? tabTimer : i == 2 ? tabSw : tabSet).IsChecked = true;
         }
 
         // ======================= 鬧鐘列表 =======================

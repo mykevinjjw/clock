@@ -136,6 +136,7 @@ namespace Clock
                 Snap((FrameworkElement)c.Win.Content, Path.Combine(dir, "1-main.png"));
                 c.SelectTab(1); c.Tick(); Snap((FrameworkElement)c.Win.Content, Path.Combine(dir, "2-timer.png"));
                 c.SelectTab(2); Snap((FrameworkElement)c.Win.Content, Path.Combine(dir, "3-stopwatch.png"));
+                c.SelectTab(3); Snap((FrameworkElement)c.Win.Content, Path.Combine(dir, "3b-settings.png"));
                 c.SelectTab(0);
 
                 // 編輯視窗（非強制回應方式開啟，截圖後關閉）

@@ -14,7 +14,7 @@
              Fill="{DynamicResource AccentGlow}" IsHitTestVisible="False"/>
 
     <!-- 分頁 -->
-    <Border Margin="18,16,52,6" Padding="4" CornerRadius="14" Background="{DynamicResource BrCard}"
+    <Border Margin="18,16,88,6" Padding="4" CornerRadius="14" Background="{DynamicResource BrCard}"
             BorderBrush="{DynamicResource BrLine}" BorderThickness="1">
       <UniformGrid Columns="3">
         <RadioButton x:Name="tabAlarm" Style="{StaticResource TabBtn}" Content="鬧鐘" GroupName="tabs" IsChecked="True"/>
@@ -22,6 +22,7 @@
         <RadioButton x:Name="tabSw" Style="{StaticResource TabBtn}" Content="碼錶" GroupName="tabs"/>
       </UniformGrid>
     </Border>
+    <RadioButton x:Name="tabSet" GroupName="tabs" Visibility="Collapsed"/>
 
     <!-- ================= 鬧鐘 ================= -->
     <Grid x:Name="pageAlarm" Grid.Row="1">
@@ -40,6 +41,16 @@
           <TextBlock Text="鬧鐘" Style="{StaticResource SectionTitle}"/>
           <StackPanel x:Name="listAlarms"/>
 
+        </StackPanel>
+      </ScrollViewer>
+      <Button x:Name="btnAdd" Style="{StaticResource FabBtn}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,26,26" ToolTip="新增鬧鐘"/>
+    </Grid>
+
+    <!-- ================= 設定（按右上角齒輪開啟） ================= -->
+    <Grid x:Name="pageSettings" Grid.Row="1" Visibility="Collapsed">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="18,10,18,30">
           <TextBlock Text="設定" Style="{StaticResource SectionTitle}"/>
           <Border Style="{StaticResource CardBox}">
             <StackPanel>
@@ -115,8 +126,6 @@
                      Foreground="{DynamicResource BrMuted}" Margin="0,14,0,0"/>
         </StackPanel>
       </ScrollViewer>
-      <Button x:Name="btnAdd" Style="{StaticResource FabBtn}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-              Margin="0,0,26,26" ToolTip="新增鬧鐘"/>
     </Grid>
 
     <!-- ================= 計時器 ================= -->
