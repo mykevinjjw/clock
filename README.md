@@ -4,7 +4,7 @@
 
 ## 下載
 
-到 [Releases](../../releases) 下載最新版本：
+到 [Releases](../../releases) 下載最新版本（[Code signing policy](#code-signing-policy)）：
 
 | 檔案 | 平台 | 需求 |
 | --- | --- | --- |
@@ -91,6 +91,43 @@ android/         Android 版（Java，無第三方函式庫）
 build/           圖示
 scripts/         產生圖示的腳本
 ```
+
+## 移除
+
+Windows 版不需要安裝，刪除時：
+
+1. 在設定裡關掉「開機自動啟動」（會移除登錄檔 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 裡的項目），然後從系統匣結束鬧鐘
+2. 刪除 `Clock.exe`
+3. 刪除資料夾 `%APPDATA%\ClockAlarm` 和 `%LOCALAPPDATA%\ClockAlarm`
+
+Android 版直接解除安裝即可。
+
+## 會變更的系統設定
+
+- 響鈴時暫時調整系統音量並解除靜音，關掉鬧鐘後恢復（可在設定中選擇是否調到最大）
+- 開啟「從睡眠喚醒」時，設定 Windows 喚醒計時器讓電腦在鬧鐘前醒來
+- 開啟「響鈴時關掉副螢幕」時，暫時切換成只用主螢幕，關掉鬧鐘後恢復
+- 開啟「開機自動啟動」時，在目前使用者的登錄檔 Run 機碼加入一個項目
+- 註冊鎖定畫面通知用的 App ID（`HKCU\Software\Classes\AppUserModelId\ClockAlarm.Clock`）
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+Windows 版的 `Clock.exe` 由 [GitHub Actions](.github/workflows/build.yml) 從本儲存庫的原始碼自動建置，再送到 SignPath 簽章；每次正式發布都需要人工核准。
+
+- Committers and reviewers: [mykevinjjw](https://github.com/mykevinjjw)
+- Approvers: [mykevinjjw](https://github.com/mykevinjjw)
+
+## Privacy policy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+（唯一會連網的情況：Windows 版偵測到缺少 .NET Framework 4.8 並經使用者同意後，從微軟官方網站下載安裝程式，適用 [Microsoft 隱私權聲明](https://privacy.microsoft.com/privacystatement)。）
+
+## 授權
+
+[MIT License](LICENSE)
 
 ## 版本紀錄
 
