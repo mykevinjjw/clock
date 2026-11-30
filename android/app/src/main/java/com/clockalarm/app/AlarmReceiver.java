@@ -25,6 +25,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         // 開機、App 更新、改時間或時區：重新排程
         Sched.scheduleAlarms(c);
+        if (!Intent.ACTION_TIME_CHANGED.equals(action) && !Intent.ACTION_TIMEZONE_CHANGED.equals(action)) LanService.sync(c);
         long end = Store.prefs(c).getLong("timerEnd", 0);
         if (end > 0) {
             if (end <= System.currentTimeMillis()) {

@@ -28,7 +28,7 @@ namespace Clock
             c = controller;
             // 鎖定畫面上的通知按「關閉」
             LockToast.Answered += snooze => { if (Active) Dismiss(); };
-            LanSync.Received += (type, hm) => Later(() => OnRemote(type, hm));
+            LanSync.Received += m => { if (m.Type == "dismiss" || m.Type == "snooze") Later(() => OnRemote(m)); };
         }
 
         public bool Active { get { return w != null; } }
@@ -103,6 +103,12 @@ namespace Clock
             Power.WakeDisplay();
             c.TrayText("鬧鐘 — " + label);
             LockToast.Show(label, Sched.HM(DateTime.Now));
+            // 區網：每 2 秒廣播「我正在響」，其他裝置可以遠端關掉
+            ringId = LanSync.NewId(); ringLabel = label;
+            beacon = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            beacon.Tick += (s, e) => Beacon();
+            beacon.Start();
+            Beacon();
 
             watch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             watch.Tick += (s, e) => Watch();
@@ -207,25 +213,38 @@ namespace Clock
         }
 
         bool remote; // 這次動作是其他裝置傳來的（不要再廣播回去）
+        string ringId, ringLabel;
+        DispatcherTimer beacon;
 
-        /// <summary>區網上其他裝置關掉／貪睡了同一時間響的鬧鐘</summary>
-        void OnRemote(string type, string hm)
+        void Beacon()
         {
-            if (!Active || isTimer || !LanSync.Near(hm, Sched.HM(started), 2)) return;
+            if (Active && ringId != null) LanSync.Send("ring", Sched.HM(started), ringId, ringLabel, 1, 0);
+        }
+
+        /// <summary>
+        /// 區網上其他裝置送來關閉／貪睡：指名這次響鈴（遠端按的），
+        /// 或是 "*"（對方自己同時間的鬧鐘被關掉，這邊同時間在響的也一起處理）
+        /// </summary>
+        void OnRemote(LanSync.Msg m)
+        {
+            if (!Active) return;
+            bool mine = m.Target == ringId;
+            if (!mine && !(m.Target == "*" && !isTimer && LanSync.Near(m.Hm, Sched.HM(started), 2))) return;
             remote = true;
             try
             {
-                if (type == "snooze" && btnSnooze.Visibility == Visibility.Visible) Snooze(false);
+                if (m.Type == "snooze" && btnSnooze.Visibility == Visibility.Visible) Snooze(false);
                 else Dismiss();
             }
             finally { remote = false; }
+            if (mine) c.Notify("已由「" + m.Name + "」遠端" + (m.Type == "snooze" ? "貪睡" : "關閉"));
         }
 
         void Dismiss()
         {
             // 先關掉響鈴畫面，存檔和重畫清單之後再做
             bool timer = isTimer; var a = alarm;
-            if (!timer && !remote) LanSync.Send("dismiss", started);
+            if (!timer && !remote) LanSync.Send("dismiss", Sched.HM(started), "*", "", 30, 2000);
             Stop(true);
             Later(() =>
             {
@@ -254,7 +273,7 @@ namespace Clock
                 c.Notify("再計時 1 分鐘");
                 return;
             }
-            if (!auto && !remote) LanSync.Send("snooze", started);
+            if (!auto && !remote) LanSync.Send("snooze", Sched.HM(started), "*", "", 30, 2000);
             alarm.SnoozeCount++;
             alarm.SnoozeUntil = Sched.HM(DateTime.Now.AddMinutes(c.S.SnoozeMin));
             Stop(true);
@@ -276,6 +295,8 @@ namespace Clock
         {
             if (!Active) return;
             if (watch != null) watch.Stop();
+            if (beacon != null) { beacon.Stop(); beacon = null; }
+            if (ringId != null) { LanSync.Send("stopped", Sched.HM(started), ringId, "", 3, 700); ringId = null; }
             c.Sound.Stop();
             allowClose = true;
             var win = w;

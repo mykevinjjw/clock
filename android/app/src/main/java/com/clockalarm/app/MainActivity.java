@@ -90,6 +90,7 @@ public class MainActivity extends Activity {
         preview = new AlarmPlayer(this);
         Ui.ACCENT = Store.accent(this);
         new Thread(() -> Tones.ensureAll(getApplicationContext())).start();
+        LanService.sync(this);
         tab = Store.prefs(this).getInt("tab", 0);
         build();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -581,15 +582,19 @@ public class MainActivity extends Activity {
             if (on && LanSync.code(this).isEmpty()) { String k = LanSync.newCode(); e.putString("lanCode", k); etCode.setText(k); }
             e.apply();
             etCode.setEnabled(on);
+            LanService.sync(this);
         });
         etCode.setOnFocusChangeListener((v, has) -> {
             if (has) return;
             String k = etCode.getText().toString().trim();
             if (k.isEmpty()) etCode.setText(LanSync.code(this));
-            else Store.prefs(this).edit().putString("lanCode", k).apply();
+            else if (!k.equals(LanSync.code(this))) {
+                Store.prefs(this).edit().putString("lanCode", k).apply();
+                LanSync.restart(this);
+            }
         });
         etCode.setOnEditorActionListener((v, id, ev) -> { v.clearFocus(); return false; });
-        card.addView(settingRow("區網同步關鬧鐘", "同一個 Wi-Fi、配對碼相同的手機和電腦：在一台關掉或貪睡，其他台同時在響的鬧鐘也會跟著關", swLan, Ui.WRAP));
+        card.addView(settingRow("區網同步關鬧鐘", "同一個 Wi-Fi、配對碼相同的手機和電腦：其他台在響時這裡會跳出通知，可以直接遠端關閉或貪睡", swLan, Ui.WRAP));
         card.addView(settingRow("配對碼", "每台裝置都要設成一樣", etCode, Ui.dp(this, 110)));
         card.addView(Ui.sep(this));
 

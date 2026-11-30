@@ -40,6 +40,7 @@ namespace Clock
         readonly ComboBox cbSnooze, cbTimerSound;
         readonly CheckBox swMaxVol, swFullscreen, swSecondary, swWake, swAutostart, swLan;
         readonly TextBox tbLanCode;
+        RemoteRings remoteRings;
         readonly Path timerArc;
         readonly StackPanel timerIdle, timerRun;
         readonly Button btnTimerPause, btnSwStart, btnSwLap;
@@ -603,6 +604,7 @@ namespace Clock
                 S.LanCode = v; SaveSettings(); LanSync.Configure(S.LanSync, S.LanCode);
             };
             tbLanCode.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Keyboard.ClearFocus(); };
+            remoteRings = new RemoteRings();
             LanSync.Configure(S.LanSync, S.LanCode);
 
             foreach (var hex in Themes)

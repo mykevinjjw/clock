@@ -10,22 +10,26 @@ using System.Threading;
 namespace Clock
 {
     /// <summary>
-    /// 區網同步：在一台裝置關掉／貪睡鬧鐘，同一個區網、設了同一組配對碼的其他裝置上
-    /// 同時在響的鬧鐘也會跟著關掉／貪睡。
-    /// 用 UDP 廣播（port 47321），訊息以配對碼做 HMAC 驗證，沒有配對碼的人無法冒充。
-    /// 送出的一方會在 60 秒內每 2 秒重送一次，晚幾秒才開始響的裝置也收得到。
-    /// 跟 Android 版的 LanSync.java 使用相同格式。
+    /// 區網同步（UDP 廣播 port 47321，用配對碼做 HMAC 驗證，跟 Android 版 LanSync.java 格式相同）：
+    /// - 響鈴中的裝置每 2 秒廣播 ring（target = 這次響鈴的 id），結束時廣播 stopped
+    /// - 其他裝置收到 ring 就顯示「某某正在響」，按「關閉／貪睡」送出 dismiss／snooze（target = 那次響鈴的 id）
+    /// - 自己關掉鬧鐘時也送出 target = "*" 的 dismiss／snooze，同一時間在響的其他裝置一起處理
+    /// 訊息：CLK2|type|HH:mm|時間戳|nonce|裝置id|target|裝置名稱|標籤|HMAC
     /// </summary>
     public static class LanSync
     {
         public const int Port = 47321;
-        static readonly string Dev = Guid.NewGuid().ToString("N").Substring(0, 8);
+        public static readonly string Dev = Guid.NewGuid().ToString("N").Substring(0, 8);
         static UdpClient rx;
-        static Thread rxThread;
         static string key = "";
         static readonly HashSet<string> seen = new HashSet<string>();
-        /// <summary>收到其他裝置的動作（type = "dismiss" 或 "snooze"，hm = 對方開始響的時間）</summary>
-        public static event Action<string, string> Received;
+
+        public class Msg { public string Type, Hm, Dev, Target, Name, Label; }
+
+        /// <summary>收到其他裝置的訊息（在背景執行緒觸發）</summary>
+        public static event Action<Msg> Received;
+
+        public static bool On { get { return rx != null; } }
 
         public static void Configure(bool on, string code)
         {
@@ -34,12 +38,11 @@ namespace Clock
             if (!on || key.Length == 0) return;
             try
             {
-                rx = new UdpClient();
-                rx.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-                rx.Client.Bind(new IPEndPoint(IPAddress.Any, Port));
-                var c = rx;
-                rxThread = new Thread(() => Loop(c)) { IsBackground = true, Name = "LanSync" };
-                rxThread.Start();
+                var c = new UdpClient();
+                c.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+                c.Client.Bind(new IPEndPoint(IPAddress.Any, Port));
+                rx = c;
+                new Thread(() => Loop(c)) { IsBackground = true, Name = "LanSync" }.Start();
             }
             catch (Exception e) { Program.Log(new Exception("區網同步無法啟動", e)); Stop(); }
         }
@@ -58,12 +61,9 @@ namespace Clock
                 {
                     var from = new IPEndPoint(IPAddress.Any, 0);
                     var data = c.Receive(ref from);
-                    string type, hm;
-                    if (Parse(Encoding.UTF8.GetString(data), out type, out hm))
-                    {
-                        var h = Received;
-                        if (h != null) h(type, hm);
-                    }
+                    var m = Parse(Encoding.UTF8.GetString(data));
+                    var h = Received;
+                    if (m != null && h != null) h(m);
                 }
                 catch (SocketException) { if (rx != c) return; }
                 catch (ObjectDisposedException) { return; }
@@ -71,56 +71,58 @@ namespace Clock
             }
         }
 
-        /// <summary>廣播這台裝置的動作</summary>
-        public static void Send(string type, DateTime ringStarted)
+        /// <summary>廣播訊息；repeats 次、每次間隔 intervalMs（同一個 nonce，對方只處理一次）</summary>
+        public static void Send(string type, string hm, string target, string label, int repeats, int intervalMs)
         {
             if (rx == null || key.Length == 0) return;
             string nonce = Guid.NewGuid().ToString("N").Substring(0, 12);
             lock (seen) seen.Add(nonce);
-            string hm = ringStarted.ToString("HH:mm");
-            var t = new Thread(() =>
+            string k = key, name = Clean(Environment.MachineName), lb = Clean(label);
+            new Thread(() =>
             {
                 try
                 {
                     using (var u = new UdpClient())
                     {
                         u.EnableBroadcast = true;
-                        for (int i = 0; i < 30; i++)
+                        for (int i = 0; i < repeats; i++)
                         {
-                            var body = "CLK1|" + type + "|" + hm + "|" + Now() + "|" + nonce + "|" + Dev;
-                            var bytes = Encoding.UTF8.GetBytes(body + "|" + Mac(body));
+                            var body = "CLK2|" + type + "|" + hm + "|" + Now() + "|" + nonce + "|" + Dev + "|" + target + "|" + name + "|" + lb;
+                            var bytes = Encoding.UTF8.GetBytes(body + "|" + Mac(k, body));
                             foreach (var ip in Targets())
                                 try { u.Send(bytes, bytes.Length, new IPEndPoint(ip, Port)); } catch { }
-                            Thread.Sleep(2000);
+                            if (i < repeats - 1) Thread.Sleep(intervalMs);
                         }
                     }
                 }
                 catch (Exception e) { Program.Log(e); }
-            }) { IsBackground = true };
-            t.Start();
+            }) { IsBackground = true }.Start();
+        }
+
+        static string Clean(string s)
+        {
+            s = (s ?? "").Replace('|', '/').Replace('\r', ' ').Replace('\n', ' ');
+            return s.Length > 40 ? s.Substring(0, 40) : s;
         }
 
         static long Now() { return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds; }
 
-        static string Mac(string body)
+        static string Mac(string k, string body)
         {
-            using (var h = new HMACSHA256(Encoding.UTF8.GetBytes(key)))
+            using (var h = new HMACSHA256(Encoding.UTF8.GetBytes(k)))
                 return Convert.ToBase64String(h.ComputeHash(Encoding.UTF8.GetBytes(body)));
         }
 
-        static bool Parse(string s, out string type, out string hm)
+        static Msg Parse(string s)
         {
-            type = hm = null;
             var p = s.Split('|');
-            if (p.Length != 7 || p[0] != "CLK1" || p[5] == Dev) return false;
-            var body = string.Join("|", p, 0, 6);
-            if (!FixedEquals(Mac(body), p[6])) return false;
+            if (p.Length != 10 || p[0] != "CLK2" || p[5] == Dev) return null;
+            if (!FixedEquals(Mac(key, string.Join("|", p, 0, 9)), p[9])) return null;
             long ts;
-            if (!long.TryParse(p[3], out ts) || Math.Abs(Now() - ts) > 5 * 60000) return false; // 太舊的訊息不理
-            lock (seen) { if (!seen.Add(p[4])) return false; if (seen.Count > 500) seen.Clear(); }
-            if (p[1] != "dismiss" && p[1] != "snooze") return false;
-            type = p[1]; hm = p[2];
-            return true;
+            if (!long.TryParse(p[3], out ts) || Math.Abs(Now() - ts) > 5 * 60000) return null; // 太舊的不理
+            lock (seen) { if (!seen.Add(p[4])) return null; if (seen.Count > 2000) seen.Clear(); }
+            if (p[1] != "ring" && p[1] != "stopped" && p[1] != "dismiss" && p[1] != "snooze") return null;
+            return new Msg { Type = p[1], Hm = p[2], Dev = p[5], Target = p[6], Name = p[7], Label = p[8] };
         }
 
         static bool FixedEquals(string a, string b)
@@ -164,12 +166,13 @@ namespace Clock
             return Math.Min(d, 1440 - d) <= minutes;
         }
 
-        /// <summary>產生 6 位數配對碼</summary>
         public static string NewCode()
         {
             var b = new byte[4];
             using (var r = RandomNumberGenerator.Create()) r.GetBytes(b);
             return ((BitConverter.ToUInt32(b, 0) % 900000) + 100000).ToString();
         }
+
+        public static string NewId() { return Guid.NewGuid().ToString("N").Substring(0, 10); }
     }
 }

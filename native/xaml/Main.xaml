@@ -93,7 +93,7 @@
                 <TextBox x:Name="tbLanCode" Style="{StaticResource Input}" DockPanel.Dock="Right" Width="96" MaxLength="12" ToolTip="配對碼：每台裝置要設成一樣"/>
                 <StackPanel Margin="0,0,12,0">
                   <TextBlock Text="區網同步關鬧鐘"/>
-                  <TextBlock Text="同一個 Wi-Fi／區網、配對碼相同的電腦和手機：在一台關掉或貪睡，其他台同時在響的鬧鐘也會跟著關。第一次開啟時 Windows 防火牆可能會詢問，請允許「私人網路」" Style="{StaticResource Desc}" TextWrapping="Wrap"/>
+                  <TextBlock Text="同一個 Wi-Fi／區網、配對碼相同的電腦和手機：其他台在響時這裡會跳出提示，可以直接遠端關閉或貪睡；兩台同時間的鬧鐘在一台關掉，另一台也會跟著關。第一次開啟時 Windows 防火牆可能會詢問，請允許「私人網路」" Style="{StaticResource Desc}" TextWrapping="Wrap"/>
                 </StackPanel>
               </DockPanel>
               <Border Style="{StaticResource Sep}"/>
