@@ -64,6 +64,8 @@ namespace Clock
         [DataMember] public bool SecondaryOff;
         [DataMember] public bool WakeFromSleep;
         [DataMember] public string TimerSound;
+        [DataMember] public bool LanSync;     // 區網同步關鬧鐘
+        [DataMember] public string LanCode;   // 配對碼
 
         public Settings() { SetDefaults(); }
 
@@ -73,7 +75,7 @@ namespace Clock
         void SetDefaults()
         {
             SnoozeMin = 5; Accent = "#4F9CFF"; MaxVolume = true; Fullscreen = true; SecondaryOff = true;
-            WakeFromSleep = true; TimerSound = "tone:digital";
+            WakeFromSleep = true; TimerSound = "tone:digital"; LanSync = false; LanCode = "";
         }
     }
 

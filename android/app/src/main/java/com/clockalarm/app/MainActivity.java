@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
@@ -558,6 +559,38 @@ public class MainActivity extends Activity {
         tintSwitch(swVib);
         swVib.setOnCheckedChangeListener((v, on) -> Store.prefs(this).edit().putBoolean("vibrate", on).apply());
         card.addView(settingRow("響鈴時震動", null, swVib, Ui.WRAP));
+        card.addView(Ui.sep(this));
+
+        // 區網同步關鬧鐘：開啟時沒有配對碼就自動產生，電腦上輸入同一組即可
+        Switch swLan = new Switch(this);
+        swLan.setChecked(Store.prefs(this).getBoolean("lanSync", false));
+        tintSwitch(swLan);
+        EditText etCode = new EditText(this);
+        etCode.setText(LanSync.code(this));
+        etCode.setTextColor(Ui.TEXT);
+        etCode.setTextSize(15);
+        etCode.setSingleLine(true);
+        etCode.setGravity(Gravity.CENTER);
+        etCode.setHint("配對碼");
+        etCode.setHintTextColor(Ui.MUTED);
+        etCode.setEnabled(swLan.isChecked());
+        etCode.setBackground(Ui.round(this, Ui.TRACK, 10, Ui.LINE));
+        etCode.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
+        swLan.setOnCheckedChangeListener((v, on) -> {
+            android.content.SharedPreferences.Editor e = Store.prefs(this).edit().putBoolean("lanSync", on);
+            if (on && LanSync.code(this).isEmpty()) { String k = LanSync.newCode(); e.putString("lanCode", k); etCode.setText(k); }
+            e.apply();
+            etCode.setEnabled(on);
+        });
+        etCode.setOnFocusChangeListener((v, has) -> {
+            if (has) return;
+            String k = etCode.getText().toString().trim();
+            if (k.isEmpty()) etCode.setText(LanSync.code(this));
+            else Store.prefs(this).edit().putString("lanCode", k).apply();
+        });
+        etCode.setOnEditorActionListener((v, id, ev) -> { v.clearFocus(); return false; });
+        card.addView(settingRow("區網同步關鬧鐘", "同一個 Wi-Fi、配對碼相同的手機和電腦：在一台關掉或貪睡，其他台同時在響的鬧鐘也會跟著關", swLan, Ui.WRAP));
+        card.addView(settingRow("配對碼", "每台裝置都要設成一樣", etCode, Ui.dp(this, 110)));
         card.addView(Ui.sep(this));
 
         TextView sync = Ui.chip(this, "匯入", true, v -> importSystemAlarms());

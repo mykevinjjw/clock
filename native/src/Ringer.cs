@@ -28,6 +28,7 @@ namespace Clock
             c = controller;
             // 鎖定畫面上的通知按「關閉」
             LockToast.Answered += snooze => { if (Active) Dismiss(); };
+            LanSync.Received += (type, hm) => Later(() => OnRemote(type, hm));
         }
 
         public bool Active { get { return w != null; } }
@@ -205,10 +206,26 @@ namespace Clock
             if (sec >= 300 && btnSnooze.Visibility == Visibility.Visible) Snooze(true);
         }
 
+        bool remote; // 這次動作是其他裝置傳來的（不要再廣播回去）
+
+        /// <summary>區網上其他裝置關掉／貪睡了同一時間響的鬧鐘</summary>
+        void OnRemote(string type, string hm)
+        {
+            if (!Active || isTimer || !LanSync.Near(hm, Sched.HM(started), 2)) return;
+            remote = true;
+            try
+            {
+                if (type == "snooze" && btnSnooze.Visibility == Visibility.Visible) Snooze(false);
+                else Dismiss();
+            }
+            finally { remote = false; }
+        }
+
         void Dismiss()
         {
             // 先關掉響鈴畫面，存檔和重畫清單之後再做
             bool timer = isTimer; var a = alarm;
+            if (!timer && !remote) LanSync.Send("dismiss", started);
             Stop(true);
             Later(() =>
             {
@@ -237,6 +254,7 @@ namespace Clock
                 c.Notify("再計時 1 分鐘");
                 return;
             }
+            if (!auto && !remote) LanSync.Send("snooze", started);
             alarm.SnoozeCount++;
             alarm.SnoozeUntil = Sched.HM(DateTime.Now.AddMinutes(c.S.SnoozeMin));
             Stop(true);

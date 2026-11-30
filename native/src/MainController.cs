@@ -38,7 +38,8 @@ namespace Clock
         readonly Border nextPill, toast;
         readonly StackPanel listAlarms, musicList, swatches, swLaps;
         readonly ComboBox cbSnooze, cbTimerSound;
-        readonly CheckBox swMaxVol, swFullscreen, swSecondary, swWake, swAutostart;
+        readonly CheckBox swMaxVol, swFullscreen, swSecondary, swWake, swAutostart, swLan;
+        readonly TextBox tbLanCode;
         readonly Path timerArc;
         readonly StackPanel timerIdle, timerRun;
         readonly Button btnTimerPause, btnSwStart, btnSwLap;
@@ -72,6 +73,7 @@ namespace Clock
             cbSnooze = (ComboBox)f("cbSnooze"); cbTimerSound = (ComboBox)f("cbTimerSound");
             swMaxVol = (CheckBox)f("swMaxVol"); swFullscreen = (CheckBox)f("swFullscreen"); swSecondary = (CheckBox)f("swSecondary");
             swWake = (CheckBox)f("swWake"); swAutostart = (CheckBox)f("swAutostart");
+            swLan = (CheckBox)f("swLan"); tbLanCode = (TextBox)f("tbLanCode");
             timerArc = (Path)f("timerArc"); timerIdle = (StackPanel)f("timerIdle"); timerRun = (StackPanel)f("timerRun");
             btnTimerPause = (Button)f("btnTimerPause"); btnSwStart = (Button)f("btnSwStart"); btnSwLap = (Button)f("btnSwLap");
 
@@ -582,6 +584,26 @@ namespace Clock
             swWake.Click += (s, e) => { S.WakeFromSleep = swWake.IsChecked == true; SaveSettings(); RenderAlarms(); };
             swAutostart.IsChecked = AutoStart.Get();
             swAutostart.Click += (s, e) => { AutoStart.Set(swAutostart.IsChecked == true); swAutostart.IsChecked = AutoStart.Get(); };
+            // 區網同步：打開時沒有配對碼就自動產生一組，手機上輸入同一組即可
+            swLan.IsChecked = S.LanSync;
+            tbLanCode.Text = S.LanCode ?? "";
+            tbLanCode.IsEnabled = S.LanSync;
+            swLan.Click += (s, e) =>
+            {
+                S.LanSync = swLan.IsChecked == true;
+                if (S.LanSync && string.IsNullOrWhiteSpace(S.LanCode)) S.LanCode = LanSync.NewCode();
+                tbLanCode.Text = S.LanCode; tbLanCode.IsEnabled = S.LanSync;
+                SaveSettings(); LanSync.Configure(S.LanSync, S.LanCode);
+            };
+            tbLanCode.LostKeyboardFocus += (s, e) =>
+            {
+                var v = tbLanCode.Text.Trim();
+                if (v.Length == 0) { tbLanCode.Text = S.LanCode; return; }
+                if (v == S.LanCode) return;
+                S.LanCode = v; SaveSettings(); LanSync.Configure(S.LanSync, S.LanCode);
+            };
+            tbLanCode.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Keyboard.ClearFocus(); };
+            LanSync.Configure(S.LanSync, S.LanCode);
 
             foreach (var hex in Themes)
             {

@@ -24,6 +24,7 @@
   - 強力叫醒：傳統電子鬧鐘、傳統雙鈴鬧鐘、消防警鈴、刺耳警報、急促警笛、防空警報、潛艇警報
   - 一般：Windows 風、晨間木琴、清脆木琴、漸升音階、數位和弦、經典嗶嗶、電子鬧鈴、清脆鈴鐺、晨光旋律、柔和風鈴、清晨鳥鳴
 - 匯入自己的音樂檔當鈴聲
+- **區網同步關鬧鐘**（預設關閉）：同一個 Wi-Fi／區網、配對碼相同的電腦和手機，在一台關掉或貪睡，其他台同時在響的鬧鐘也會跟著關掉或貪睡
 - 主題顏色可以換
 
 ### Windows 版
@@ -123,7 +124,10 @@ Windows 版的 `Clock.exe` 由 [GitHub Actions](.github/workflows/build.yml) 從
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-（唯一會連網的情況：Windows 版偵測到缺少 .NET Framework 4.8 並經使用者同意後，從微軟官方網站下載安裝程式，適用 [Microsoft 隱私權聲明](https://privacy.microsoft.com/privacystatement)。）
+（會連網的情況只有兩種，且都要使用者自己開啟或同意：
+
+1. 開啟「區網同步關鬧鐘」後，關掉或貪睡鬧鐘時，在本機區網內用 UDP 廣播（port 47321）送出「關閉／貪睡」與響鈴時間，訊息以配對碼簽章，不含其他資料，也不會送到網際網路。
+2. Windows 版偵測到缺少 .NET Framework 4.8 並經使用者同意後，從微軟官方網站下載安裝程式，適用 [Microsoft 隱私權聲明](https://privacy.microsoft.com/privacystatement)。）
 
 ## 授權
 

@@ -103,6 +103,8 @@ public class RingService extends Service {
         // 螢幕亮著時也直接打開響鈴畫面（螢幕關著時由全螢幕通知打開）
         try { startActivity(ringIntent()); } catch (Exception ignored) {}
         h.postDelayed(watch, 5000);
+        // 區網同步：響鈴期間接收其他裝置的關閉／貪睡
+        if (!isTimer) LanSync.listen(this, this::onRemote);
         if (onChanged != null) onChanged.run();
         return START_NOT_STICKY;
     }
@@ -151,7 +153,20 @@ public class RingService extends Service {
         return Math.max(0, alarm.snoozeLimit - alarm.snoozeCount);
     }
 
+    private boolean remote; // 這次動作是其他裝置傳來的（不要再廣播回去）
+
+    /** 區網上其他裝置關掉／貪睡了同一時間響的鬧鐘 */
+    void onRemote(String type, String hm) {
+        if (current != this || isTimer || !LanSync.near(hm, Sched.hm(started), 2)) return;
+        remote = true;
+        try {
+            if ("snooze".equals(type) && canSnooze()) snooze(false);
+            else dismiss();
+        } finally { remote = false; }
+    }
+
     void dismiss() {
+        if (!isTimer && !remote) LanSync.send(this, "dismiss", started);
         if (!isTimer) {
             List<Alarm> list = Store.alarms(this);
             Alarm a = Store.find(list, alarm.id);
@@ -163,7 +178,7 @@ public class RingService extends Service {
             Sched.scheduleAlarms(this);
         }
         finishRinging();
-        Toast.makeText(this, isTimer ? "計時結束" : "早安！", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, isTimer ? "計時結束" : remote ? "已由其他裝置關閉" : "早安！", Toast.LENGTH_SHORT).show();
     }
 
     void snooze(boolean auto) {
@@ -176,6 +191,7 @@ public class RingService extends Service {
             Toast.makeText(this, "再計時 1 分鐘", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!auto && !remote) LanSync.send(this, "snooze", started);
         int min = Store.snoozeMin(this);
         List<Alarm> list = Store.alarms(this);
         Alarm a = Store.find(list, alarm.id);
@@ -192,6 +208,7 @@ public class RingService extends Service {
     /** 先停聲音、關畫面，再恢復音量 */
     void finishRinging() {
         h.removeCallbacks(watch);
+        LanSync.stop();
         if (player != null) player.stop();
         if (vib != null) vib.cancel();
         RingActivity ra = RingActivity.current;
@@ -211,6 +228,7 @@ public class RingService extends Service {
     public void onDestroy() {
         if (current == this) {
             h.removeCallbacks(watch);
+            LanSync.stop();
             if (player != null) player.stop();
             if (vib != null) vib.cancel();
             if (wake != null && wake.isHeld()) wake.release();
