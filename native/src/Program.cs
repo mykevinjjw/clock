@@ -23,6 +23,8 @@ namespace Clock
         [STAThread]
         static int Main(string[] args)
         {
+            if (Array.IndexOf(args, "--netversion") >= 0) return NetCheck.Release();
+            if (!NetCheck.Ensure(Array.IndexOf(args, "--force-netcheck") >= 0)) return 0;
             Store.Init();
             string id = "ClockAlarmApp" + (Store.IsTestProfile ? "." + Store.Dir.GetHashCode().ToString("X") : "");
             bool created;
