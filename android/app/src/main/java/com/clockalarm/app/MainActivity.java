@@ -506,6 +506,12 @@ public class MainActivity extends Activity {
     }
 
     /** 讀內建時鐘的鬧鐘，列出來讓使用者勾選要匯入哪些 */
+    void copyDiag(SysClock.Result r) {
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("clock-import", r.diag.toString()));
+        toast("已複製，請貼給開發者");
+    }
+
     void importSystemAlarms() {
         SysClock.Result r = SysClock.read(this);
         List<Alarm> mine = Store.alarms(this);
@@ -516,7 +522,8 @@ public class MainActivity extends Activity {
                 ? "讀不到內建時鐘的鬧鐘。\n\n這支手機的時鐘 App 不開放讓其他 App 讀取，而且內建時鐘目前沒有開啟中的鬧鐘。"
                 : "內建時鐘的鬧鐘這裡都已經有了。";
             if (!r.fullList && !r.alarms.isEmpty()) msg += "\n\n（這支手機只讓其他 App 看到「下一個要響的鬧鐘」）";
-            new AlertDialog.Builder(this, R.style.DialogTheme).setMessage(msg).setPositiveButton("知道了", null).show();
+            new AlertDialog.Builder(this, R.style.DialogTheme).setMessage(msg).setPositiveButton("知道了", null)
+                .setNeutralButton("複製診斷資訊", (d, w) -> copyDiag(r)).show();
             return;
         }
         String[] items = new String[fresh.size()];
@@ -536,7 +543,8 @@ public class MainActivity extends Activity {
                 renderAlarms();
                 toast(n == 0 ? "沒有匯入" : "已匯入 " + n + " 個鬧鐘，記得把內建時鐘的關掉，不然會響兩次");
             })
-            .setNegativeButton("取消", null);
+            .setNegativeButton("取消", null)
+            .setNeutralButton("複製診斷資訊", (d, w) -> copyDiag(r));
         b.show();
         if (!r.fullList) toast("這支手機只讓其他 App 看到內建時鐘的下一個鬧鐘");
     }
@@ -575,6 +583,12 @@ public class MainActivity extends Activity {
         for (int i = 0; i < mins.length; i++) { mn.add(mins[i] + " 分鐘"); if (mins[i] == Store.snoozeMin(this)) sel = i; }
         Spinner sp = spinner(mn, sel, i -> Store.prefs(this).edit().putInt("snoozeMin", mins[i]).apply());
         card.addView(settingRow("貪睡時間", null, sp, Ui.dp(this, 130)));
+        card.addView(Ui.sep(this));
+
+        // 接著耳機時鈴聲從哪裡出來
+        List<String> hp = new ArrayList<>(java.util.Arrays.asList("耳機和喇叭", "只從耳機", "只從喇叭"));
+        Spinner spHp = spinner(hp, Math.max(0, Math.min(2, AlarmPlayer.headphoneMode(this))), i -> Store.prefs(this).edit().putInt("headphoneMode", i).apply());
+        card.addView(settingRow("接著耳機時鈴聲從", "有線、藍牙耳機都算；只從耳機時用媒體音量播放", spHp, Ui.dp(this, 150)));
         card.addView(Ui.sep(this));
 
         Switch swMax = new Switch(this);

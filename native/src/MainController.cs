@@ -39,7 +39,7 @@ namespace Clock
         readonly TextBlock txtDate, txtNext, txtToast, txtTimerRemain, txtTimerEnd;
         readonly Border nextPill, toast;
         readonly StackPanel listAlarms, musicList, swatches, swLaps;
-        readonly ComboBox cbSnooze, cbTimerSound;
+        readonly ComboBox cbSnooze, cbTimerSound, cbHeadphone;
         readonly CheckBox swMaxVol, swFullscreen, swSecondary, swWake, swAutostart, swLan;
         readonly TextBox tbLanCode;
         RemoteRings remoteRings;
@@ -74,7 +74,7 @@ namespace Clock
             nextPill = (Border)f("nextPill"); toast = (Border)f("toast");
             listAlarms = (StackPanel)f("listAlarms"); musicList = (StackPanel)f("musicList");
             swatches = (StackPanel)f("swatches"); swLaps = (StackPanel)f("swLaps");
-            cbSnooze = (ComboBox)f("cbSnooze"); cbTimerSound = (ComboBox)f("cbTimerSound");
+            cbSnooze = (ComboBox)f("cbSnooze"); cbHeadphone = (ComboBox)f("cbHeadphone"); cbTimerSound = (ComboBox)f("cbTimerSound");
             swMaxVol = (CheckBox)f("swMaxVol"); swFullscreen = (CheckBox)f("swFullscreen"); swSecondary = (CheckBox)f("swSecondary");
             swWake = (CheckBox)f("swWake"); swAutostart = (CheckBox)f("swAutostart");
             swLan = (CheckBox)f("swLan"); tbLanCode = (TextBox)f("tbLanCode");
@@ -521,7 +521,7 @@ namespace Clock
         }
 
         // 試聽鬧鐘時把電腦音量暫時調成鬧鐘音量（跟真的響時一樣大聲），停下來再還原
-        bool previewVolSaved; float previewPrevVol; bool previewPrevMute;
+        bool previewVolSaved; float previewPrevVol; bool previewPrevMute; string previewVolDev;
 
         /// <summary>systemVolume = true：volume 是電腦實際音量（鬧鐘用）；false：只是這個 App 的音量</summary>
         public void StartPreview(Button btn, string soundId, double volume, bool systemVolume = false)
@@ -530,9 +530,11 @@ namespace Clock
             if (soundId == ImportTag) return;
             if (systemVolume && !Ringer.Active && !AlarmSound.Muted)
             {
-                if (!previewVolSaved) previewVolSaved = SysVolume.TryGet(out previewPrevVol, out previewPrevMute);
-                SysVolume.TrySet(S.MaxVolume ? 1f : (float)volume, false);
-                Sound.Start(soundId, 1, false);
+                float lv = S.MaxVolume ? 1f : (float)volume;
+                Sound.Start(soundId, 1, false, S.HeadphoneMode, lv);
+                previewVolDev = AudioDevices.DefaultId();
+                if (!previewVolSaved) previewVolSaved = SysVolume.TryGet(out previewPrevVol, out previewPrevMute, previewVolDev);
+                SysVolume.TrySet(lv, false, previewVolDev);
             }
             else Sound.Start(soundId, volume, false);
             previewBtn = btn;
@@ -548,7 +550,7 @@ namespace Clock
             if (previewBtn == null) return;
             if (previewTimer != null) previewTimer.Stop();
             if (!Ringer.Active) Sound.Stop();
-            if (previewVolSaved && !Ringer.Active) SysVolume.TrySet(previewPrevVol, previewPrevMute);
+            if (previewVolSaved && !Ringer.Active) SysVolume.TrySet(previewPrevVol, previewPrevMute, previewVolDev);
             previewVolSaved = false;
             previewBtn.Content = "▶";
             previewBtn.ClearValue(Control.BackgroundProperty);
@@ -590,6 +592,9 @@ namespace Clock
             foreach (ComboBoxItem it in cbSnooze.Items) if ((int)it.Tag == S.SnoozeMin) cbSnooze.SelectedItem = it;
             if (cbSnooze.SelectedItem == null) cbSnooze.SelectedIndex = 1;
             cbSnooze.SelectionChanged += (s, e) => { S.SnoozeMin = (int)((ComboBoxItem)cbSnooze.SelectedItem).Tag; SaveSettings(); };
+            foreach (var n in new[] { "耳機和喇叭都響", "只從耳機", "只從喇叭" }) cbHeadphone.Items.Add(new ComboBoxItem { Content = n });
+            cbHeadphone.SelectedIndex = Math.Max(0, Math.Min(2, S.HeadphoneMode));
+            cbHeadphone.SelectionChanged += (s, e) => { S.HeadphoneMode = cbHeadphone.SelectedIndex; SaveSettings(); };
 
             swMaxVol.IsChecked = S.MaxVolume;
             swMaxVol.Click += (s, e) => { S.MaxVolume = swMaxVol.IsChecked == true; SaveSettings(); };

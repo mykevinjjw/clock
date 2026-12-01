@@ -17,6 +17,7 @@ namespace Clock
         DispatcherTimer watch;
         bool isTimer, escalated, allowClose, volSaved, prevMute, displaySwitched;
         float prevVol;
+        string prevVolDev; // 調音量的是哪個裝置（切換耳機／喇叭後預設裝置會變）
         Alarm alarm;
         DateTime started;
         Button btnSnooze;
@@ -92,13 +93,9 @@ namespace Clock
             w.Topmost = true;
             w.Focus();
 
-            if (isTimer) c.Sound.Start(c.S.TimerSound, 0.7, false);
-            else c.Sound.Start(a.Sound, 1, a.FadeIn); // 鬧鐘音量 = 電腦實際音量，App 本身開滿
-            if (!AlarmSound.Muted && (c.S.MaxVolume || !isTimer))
-            {
-                if (!volSaved) volSaved = SysVolume.TryGet(out prevVol, out prevMute);
-                SysVolume.TrySet(c.S.MaxVolume ? 1f : (float)a.Volume, false);
-            }
+            if (isTimer) c.Sound.Start(c.S.TimerSound, 0.7, false, c.S.HeadphoneMode, SysLevel());
+            else c.Sound.Start(a.Sound, 1, a.FadeIn, c.S.HeadphoneMode, SysLevel()); // 鬧鐘音量 = 電腦實際音量，App 本身開滿
+            SetSysVolume();
             Power.KeepAwake(true);
             Power.WakeDisplay();
             c.TrayText("鬧鐘 — " + label);
@@ -194,6 +191,27 @@ namespace Clock
             btnSnooze.Content = left == int.MaxValue ? "貪睡 " + c.S.SnoozeMin + " 分鐘" : "貪睡（剩 " + left + " 次）";
         }
 
+        /// <summary>響鈴時要把電腦音量調到多少（-1 = 不調）</summary>
+        float SysLevel()
+        {
+            if (AlarmSound.Muted || !(c.S.MaxVolume || !isTimer)) return -1;
+            return c.S.MaxVolume ? 1f : (float)alarm.Volume;
+        }
+
+        void SetSysVolume()
+        {
+            float lv = SysLevel();
+            if (lv < 0) return;
+            string dev = AudioDevices.DefaultId();
+            if (!volSaved || dev != prevVolDev)
+            {
+                if (volSaved && prevVolDev != null) SysVolume.TrySet(prevVol, prevMute, prevVolDev);
+                prevVolDev = dev;
+                volSaved = SysVolume.TryGet(out prevVol, out prevMute, dev);
+            }
+            SysVolume.TrySet(lv, false, dev);
+        }
+
         void Watch()
         {
             if (!Active) return;
@@ -203,7 +221,8 @@ namespace Clock
             if (!isTimer && alarm.Escalate && !escalated && sec >= 60)
             {
                 escalated = true;
-                c.Sound.Start(Tones.Loudest, 1, false);
+                c.Sound.Start(Tones.Loudest, 1, false, c.S.HeadphoneMode, SysLevel());
+                SetSysVolume();
                 strobe.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 0.55, TimeSpan.FromSeconds(0.25)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
                 txtNote.Text = "已切換成警報聲";
             }
@@ -307,12 +326,12 @@ namespace Clock
             Power.KeepAwake(false);
 
             bool vol = volSaved && restoreVolume, disp = displaySwitched;
-            float pv = prevVol; bool pm = prevMute;
+            float pv = prevVol; bool pm = prevMute; string pd = prevVolDev;
             volSaved = false; displaySwitched = false;
             if (!vol && !disp) return;
             Action restore = () =>
             {
-                if (vol) SysVolume.TrySet(pv, pm);
+                if (vol) SysVolume.TrySet(pv, pm, pd);
                 if (disp) Display.Restore();
             };
             if (wait) { restore(); return; }

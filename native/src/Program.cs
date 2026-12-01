@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,6 +26,20 @@ namespace Clock
         static int Main(string[] args)
         {
             if (Array.IndexOf(args, "--netversion") >= 0) return NetCheck.Release();
+            int devIdx = Array.IndexOf(args, "--audiodevs"); // 測試用：列出播放裝置
+            if (devIdx >= 0 && devIdx + 1 < args.Length)
+            {
+                var sb = new System.Text.StringBuilder("default=" + AudioDevices.DefaultId() + Environment.NewLine);
+                foreach (var d in AudioDevices.Outputs()) sb.Append(d.Form + "|" + (d.Headphone ? "耳機" : "喇叭") + "|" + d.Name + "|" + d.Id + Environment.NewLine);
+                foreach (var d in AudioDevices.Outputs())
+                {
+                    var wl = WaveLoop.Open(d.Id, System.IO.Path.Combine(AlarmSound.WinMediaDir, "Alarm01.wav"), 0);
+                    sb.Append("waveOut " + d.Name + ": " + (wl != null ? "OK" : "FAIL") + Environment.NewLine);
+                    if (wl != null) { System.Threading.Thread.Sleep(300); wl.Close(); }
+                }
+                System.IO.File.WriteAllText(args[devIdx + 1], sb.ToString());
+                return 0;
+            }
             if (!NetCheck.Ensure(Array.IndexOf(args, "--force-netcheck") >= 0)) return 0;
             Store.Init();
             string id = "ClockAlarmApp" + (Store.IsTestProfile ? "." + Store.Dir.GetHashCode().ToString("X") : "");

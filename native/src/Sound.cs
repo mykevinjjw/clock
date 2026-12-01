@@ -296,6 +296,7 @@ namespace Clock
         MediaPlayer mp;
         System.Media.SoundPlayer fallback;
         DispatcherTimer fade;
+        AudioRoute route;
 
         /// <summary>Windows 本身附的鬧鐘／鈴聲（C:\Windows\Media，直接播系統裡的檔案）</summary>
         public static string WinMediaDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media"); } }
@@ -353,12 +354,20 @@ namespace Clock
             return list;
         }
 
-        public void Start(string id, double volume, bool fadeIn)
+        /// <summary>
+        /// route：有接耳機時從哪裡響（0 兩者、1 只耳機、2 只喇叭；-1 不處理）。
+        /// sysLevel：要把另一個播放裝置的音量調到多少（-1 不調）。
+        /// </summary>
+        public void Start(string id, double volume, bool fadeIn, int routeMode = -1, float sysLevel = -1)
         {
             Stop();
             if (Muted) return;
             var path = Resolve(id);
             double target = Math.Max(0, Math.Min(1, volume * volume)); // 依聽感換算
+            if (routeMode >= 0)
+            {
+                try { this.route = AudioRoute.Begin(routeMode, path, sysLevel, fadeIn ? 0.003 : target); } catch (Exception e) { Program.Log(e); }
+            }
             var p = new MediaPlayer();
             mp = p;
             p.MediaEnded += (s, e) => { if (mp == p) { p.Position = TimeSpan.Zero; p.Play(); } };
@@ -383,6 +392,7 @@ namespace Clock
                 {
                     double k = (DateTime.Now - t0).TotalSeconds / 30;
                     if (mp == p) p.Volume = 0.003 + (target - 0.003) * Math.Min(1, k);
+                    if (this.route != null) this.route.SetGain(0.003 + (target - 0.003) * Math.Min(1, k));
                     if (k >= 1) ((DispatcherTimer)s).Stop();
                 };
                 fade.Start();
@@ -394,6 +404,7 @@ namespace Clock
             if (fade != null) { fade.Stop(); fade = null; }
             if (mp != null) { var p = mp; mp = null; p.Stop(); p.Close(); }
             if (fallback != null) { fallback.Stop(); fallback.Dispose(); fallback = null; }
+            if (route != null) { route.End(); route = null; }
         }
     }
 }

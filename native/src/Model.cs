@@ -66,6 +66,7 @@ namespace Clock
         [DataMember] public string TimerSound;
         [DataMember] public bool LanSync;     // 區網同步關鬧鐘
         [DataMember] public string LanCode;   // 配對碼
+        [DataMember] public int HeadphoneMode; // 有接耳機時：0 耳機和喇叭都響、1 只從耳機、2 只從喇叭
 
         public Settings() { SetDefaults(); }
 

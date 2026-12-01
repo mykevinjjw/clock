@@ -27,23 +27,15 @@ namespace Clock
 
     public static class SysVolume
     {
-        static IAudioEndpointVolume Vol()
-        {
-            var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
-            IMMDevice dev;
-            Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0, 1, out dev));
-            IAudioEndpointVolume v;
-            var id = typeof(IAudioEndpointVolume).GUID;
-            Marshal.ThrowExceptionForHR(dev.Activate(ref id, 23, 0, out v));
-            return v;
-        }
+        /// <summary>device = null：目前的預設播放裝置</summary>
+        static IAudioEndpointVolume Vol(string device) { return AudioDevices.Volume(device); }
 
-        public static bool TryGet(out float volume, out bool mute)
+        public static bool TryGet(out float volume, out bool mute, string device = null)
         {
             volume = 0; mute = false;
             try
             {
-                var v = Vol();
+                var v = Vol(device);
                 Marshal.ThrowExceptionForHR(v.GetMasterVolumeLevelScalar(out volume));
                 Marshal.ThrowExceptionForHR(v.GetMute(out mute));
                 return true;
@@ -51,11 +43,11 @@ namespace Clock
             catch (Exception e) { Program.Log(e); return false; }
         }
 
-        public static void TrySet(float volume, bool mute)
+        public static void TrySet(float volume, bool mute, string device = null)
         {
             try
             {
-                var v = Vol();
+                var v = Vol(device);
                 v.SetMute(mute, Guid.Empty);
                 v.SetMasterVolumeLevelScalar(volume, Guid.Empty);
             }
