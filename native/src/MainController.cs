@@ -40,7 +40,8 @@ namespace Clock
         readonly Border nextPill, toast;
         readonly StackPanel listAlarms, musicList, swatches, swLaps;
         readonly ComboBox cbSnooze, cbTimerSound, cbHeadphone;
-        readonly CheckBox swMaxVol, swFullscreen, swSecondary, swWake, swAutostart, swLan;
+        readonly CheckBox swMaxVol, swFullscreen, swSecondary, swWake, swAutostart, swLan, swAutoUpdate, swBeta;
+        Button btnUpdate; TextBlock txtVersion, txtUpdate; DispatcherTimer updateTimer; bool updating;
         readonly TextBox tbLanCode;
         RemoteRings remoteRings;
         readonly Path timerArc;
@@ -77,7 +78,8 @@ namespace Clock
             cbSnooze = (ComboBox)f("cbSnooze"); cbHeadphone = (ComboBox)f("cbHeadphone"); cbTimerSound = (ComboBox)f("cbTimerSound");
             swMaxVol = (CheckBox)f("swMaxVol"); swFullscreen = (CheckBox)f("swFullscreen"); swSecondary = (CheckBox)f("swSecondary");
             swWake = (CheckBox)f("swWake"); swAutostart = (CheckBox)f("swAutostart");
-            swLan = (CheckBox)f("swLan"); tbLanCode = (TextBox)f("tbLanCode");
+            swLan = (CheckBox)f("swLan"); swAutoUpdate = (CheckBox)f("swAutoUpdate"); swBeta = (CheckBox)f("swBeta");
+            btnUpdate = (Button)f("btnUpdate"); txtVersion = (TextBlock)f("txtVersion"); txtUpdate = (TextBlock)f("txtUpdate"); tbLanCode = (TextBox)f("tbLanCode");
             timerArc = (Path)f("timerArc"); timerIdle = (StackPanel)f("timerIdle"); timerRun = (StackPanel)f("timerRun");
             btnTimerPause = (Button)f("btnTimerPause"); btnSwStart = (Button)f("btnSwStart"); btnSwLap = (Button)f("btnSwLap");
 
@@ -104,6 +106,106 @@ namespace Clock
             Tick();
 
             if (!startHidden) Win.Show();
+        }
+
+        // ======================= 更新 =======================
+        void SetupUpdates()
+        {
+            Updater.CleanupOld();
+            txtVersion.Text = "版本 " + Updater.Current;
+            swAutoUpdate.IsChecked = S.UpdateAsked && !S.NoAutoUpdate;
+            swAutoUpdate.Click += (s, e) => { S.NoAutoUpdate = swAutoUpdate.IsChecked != true; S.UpdateAsked = true; SaveSettings(); };
+            swBeta.IsChecked = S.BetaUpdates;
+            swBeta.Click += (s, e) => { S.BetaUpdates = swBeta.IsChecked == true; S.SkipVersion = null; SaveSettings(); };
+            btnUpdate.Click += (s, e) => CheckUpdate(true);
+            if (Store.IsTestProfile) return;
+            // 開啟 20 秒後檢查一次，之後每 12 小時
+            updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+            updateTimer.Tick += (s, e) =>
+            {
+                if (!S.UpdateAsked)
+                {
+                    // 第一次：先徵求同意（沒同意就不連網）；視窗沒開或正在響就晚點再問
+                    if (!Win.IsVisible || Ringer.Active) { updateTimer.Interval = TimeSpan.FromMinutes(1); return; }
+                    S.UpdateAsked = true;
+                    S.NoAutoUpdate = MessageBox.Show(Win, "要讓鬧鐘自動檢查新版嗎？\n\n每天連到 GitHub 查一次有沒有新版本，有的話會先問你要不要更新。只會送出一般的網路請求，不包含你的鬧鐘或任何個人資料。之後可以在設定裡關掉。", "鬧鐘 - 更新", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes;
+                    swAutoUpdate.IsChecked = !S.NoAutoUpdate;
+                    SaveSettings();
+                }
+                updateTimer.Interval = TimeSpan.FromHours(12);
+                if (!S.NoAutoUpdate) CheckUpdate(false);
+            };
+            updateTimer.Start();
+        }
+
+        /// <summary>manual = true：使用者按「檢查更新」，連不上或已是最新都要告訴他</summary>
+        public void CheckUpdate(bool manual)
+        {
+            if (updating) return;
+            updating = true;
+            btnUpdate.IsEnabled = false;
+            if (manual) txtUpdate.Text = "檢查中…";
+            bool beta = S.BetaUpdates;
+            var th = new System.Threading.Thread(() =>
+            {
+                Updater.Release r = null; Exception err = null;
+                try { r = Updater.Check(beta); } catch (Exception ex) { err = ex; }
+                Win.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    updating = false;
+                    btnUpdate.IsEnabled = true;
+                    if (err != null) { if (manual) txtUpdate.Text = "連不上 GitHub，稍後再試"; return; }
+                    if (r == null) { txtUpdate.Text = manual ? "已經是最新版" : ""; return; }
+                    txtUpdate.Text = "有新版 " + r.Version;
+                    if (!manual && (S.SkipVersion == r.Version || Ringer.Active)) return;
+                    if (!manual && !Win.IsVisible) { pendingUpdate = r; if (tray != null) tray.ShowBalloonTip(5000, "鬧鐘有新版 " + r.Version, "點這裡更新", WF.ToolTipIcon.Info); return; }
+                    AskUpdate(r);
+                }));
+            });
+            th.IsBackground = true;
+            th.Start();
+        }
+
+        Updater.Release pendingUpdate;
+
+        void AskUpdate(Updater.Release r)
+        {
+            ShowMain();
+            string notes = (r.Notes ?? "").Replace("\r", "");
+            if (notes.Length > 700) notes = notes.Substring(0, 700) + "…";
+            var res = MessageBox.Show(Win, "有新版 " + r.Version + (r.Pre ? "（beta）" : "") + "，目前是 " + Updater.Current + "。\n\n" + notes + "\n\n要現在更新嗎？更新完會自動重新開啟。",
+                "鬧鐘 - 更新", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (res != MessageBoxResult.Yes) { S.SkipVersion = r.Version; SaveSettings(); return; }
+            InstallUpdate(r);
+        }
+
+        void InstallUpdate(Updater.Release r)
+        {
+            updating = true;
+            btnUpdate.IsEnabled = false;
+            var th = new System.Threading.Thread(() =>
+            {
+                Exception err = null;
+                try { Updater.Download(r, p => Win.Dispatcher.BeginInvoke(new Action(() => txtUpdate.Text = "下載中 " + p + "%"))); }
+                catch (Exception ex) { err = ex; Program.Log(ex); }
+                Win.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    updating = false;
+                    btnUpdate.IsEnabled = true;
+                    if (err != null)
+                    {
+                        txtUpdate.Text = "更新失敗";
+                        if (MessageBox.Show(Win, "自動更新失敗：" + err.Message + "\n\n要開啟下載頁面手動下載嗎？", "鬧鐘 - 更新", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                            try { System.Diagnostics.Process.Start(r.Html ?? Updater.Page); } catch { }
+                        return;
+                    }
+                    if (Ringer.Active) { txtUpdate.Text = "已下載，關掉鬧鐘後重新開啟就是新版"; return; }
+                    Updater.Restart();
+                    Quit();
+                }));
+            });
+            th.IsBackground = true;
+            th.Start();
         }
 
         // ======================= 共用 =======================
@@ -148,6 +250,7 @@ namespace Clock
             tray = new WF.NotifyIcon();
             using (var s = Ui.Resource("icon.ico")) tray.Icon = new System.Drawing.Icon(s, WF.SystemInformation.SmallIconSize);
             tray.Text = "鬧鐘";
+            tray.BalloonTipClicked += (s2, e2) => { if (pendingUpdate != null) { var r = pendingUpdate; pendingUpdate = null; AskUpdate(r); } };
             var menu = new WF.ContextMenuStrip();
             menu.Items.Add("開啟鬧鐘", null, (s, e) => ShowMain());
             menu.Items.Add(new WF.ToolStripSeparator());
@@ -627,6 +730,7 @@ namespace Clock
             tbLanCode.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Keyboard.ClearFocus(); };
             remoteRings = new RemoteRings();
             LanSync.Configure(S.LanSync, S.LanCode);
+            SetupUpdates();
 
             foreach (var hex in Themes)
             {

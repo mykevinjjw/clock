@@ -29,6 +29,7 @@
   - 兩台設了同時間的鬧鐘時，在一台關掉，另一台也會跟著關
   - 手機開啟後會有一個常駐通知「區網同步中」，用來在背景接收
 - 接著耳機時可以選鈴聲從耳機和喇叭一起、只從耳機或只從喇叭
+- 自動更新：同意後每天從 GitHub 檢查新版，有新版會先詢問；也可以在設定按「檢查更新」。可選擇接收 beta 版
 - 主畫面只顯示鬧鐘，設定收在右上角 ⚙
 - 主題顏色可以換
 
@@ -129,10 +130,11 @@ Windows 版的 `Clock.exe` 由 [GitHub Actions](.github/workflows/build.yml) 從
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-（會連網的情況只有兩種，且都要使用者自己開啟或同意：
+（會連網的情況只有以下幾種，且都要使用者自己開啟或同意：
 
 1. 開啟「區網同步關鬧鐘」後，在本機區網內用 UDP 廣播（port 47321）送出「正在響／已停止／關閉／貪睡」、響鈴時間、鬧鐘標籤和裝置名稱，訊息以配對碼簽章，不會送到網際網路。
-2. Windows 版偵測到缺少 .NET Framework 4.8 並經使用者同意後，從微軟官方網站下載安裝程式，適用 [Microsoft 隱私權聲明](https://privacy.microsoft.com/privacystatement)。）
+2. Windows 版偵測到缺少 .NET Framework 4.8 並經使用者同意後，從微軟官方網站下載安裝程式，適用 [Microsoft 隱私權聲明](https://privacy.microsoft.com/privacystatement)。
+3. 使用者同意「自動檢查更新」或按下「檢查更新」時，連到 GitHub（api.github.com）讀取本專案的 Releases 清單，同意更新後下載新版檔案；不會送出鬧鐘內容或個人資料，適用 [GitHub 隱私權聲明](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)。可以隨時在設定關閉。）
 
 ## 授權
 

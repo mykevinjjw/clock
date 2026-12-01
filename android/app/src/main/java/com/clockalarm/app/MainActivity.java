@@ -139,6 +139,7 @@ public class MainActivity extends Activity {
         RingService.onChanged = () -> runOnUiThread(this::refreshAll);
         refreshAll();
         showCrash();
+        autoCheckUpdate();
         h.removeCallbacks(loop);
         h.post(loop);
     }
@@ -506,6 +507,103 @@ public class MainActivity extends Activity {
     }
 
     /** 讀內建時鐘的鬧鐘，列出來讓使用者勾選要匯入哪些 */
+    // =====================================================================
+    // 更新（從 GitHub Releases）
+    View updateRow; TextView updateChip; Switch swUpd;
+
+    void refreshUpdateSwitch() {
+        if (swUpd == null) return;
+        android.content.SharedPreferences p = Store.prefs(this);
+        swUpd.setChecked(p.getBoolean("updateAsked", false) && !p.getBoolean("noAutoUpdate", false));
+    }
+    boolean updating;
+
+    void setUpdateStatus(String s) {
+        if (updateRow == null) return;
+        TextView d = updateRow.findViewWithTag("desc");
+        if (d != null) { d.setText(s); d.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE); }
+    }
+
+    /** 自動：每 12 小時最多一次 */
+    void autoCheckUpdate() {
+        android.content.SharedPreferences p = Store.prefs(this);
+        if (!p.getBoolean("updateAsked", false)) {
+            // 第一次：先徵求同意（沒同意就不連網）
+            p.edit().putBoolean("updateAsked", true).apply();
+            new AlertDialog.Builder(this, R.style.DialogTheme)
+                .setMessage("要讓鬧鐘自動檢查新版嗎？\n\n每天連到 GitHub 查一次有沒有新版本，有的話會先問你要不要更新。只會送出一般的網路請求，不包含你的鬧鐘或任何個人資料。之後可以在設定裡關掉。")
+                .setPositiveButton("好", (d, w) -> { p.edit().putBoolean("noAutoUpdate", false).apply(); refreshUpdateSwitch(); autoCheckUpdate(); })
+                .setNegativeButton("不要", (d, w) -> { p.edit().putBoolean("noAutoUpdate", true).apply(); refreshUpdateSwitch(); })
+                .setCancelable(false)
+                .show();
+            return;
+        }
+        if (p.getBoolean("noAutoUpdate", false) || updating) return;
+        long now = System.currentTimeMillis();
+        if (now - p.getLong("lastUpdateCheck", 0) < 12 * 3600_000L) return;
+        p.edit().putLong("lastUpdateCheck", now).apply();
+        checkUpdate(false);
+    }
+
+    void checkUpdate(boolean manual) {
+        if (updating) return;
+        updating = true;
+        if (manual) setUpdateStatus("檢查中…");
+        boolean beta = Store.prefs(this).getBoolean("betaUpdates", false);
+        new Thread(() -> {
+            Updater.Release r = null; Exception err = null;
+            try { r = Updater.check(this, beta); } catch (Exception e) { err = e; }
+            final Updater.Release rel = r; final Exception ex = err;
+            runOnUiThread(() -> {
+                updating = false;
+                if (isFinishing()) return;
+                if (ex != null) { if (manual) setUpdateStatus("連不上 GitHub，稍後再試"); return; }
+                if (rel == null) { setUpdateStatus(manual ? "已經是最新版" : ""); return; }
+                setUpdateStatus("有新版 " + rel.version);
+                if (!manual && rel.version.equals(Store.prefs(this).getString("skipVersion", ""))) return;
+                askUpdate(rel);
+            });
+        }).start();
+    }
+
+    void askUpdate(Updater.Release r) {
+        String notes = r.notes == null ? "" : r.notes.replace("\r", "");
+        if (notes.length() > 700) notes = notes.substring(0, 700) + "…";
+        new AlertDialog.Builder(this, R.style.DialogTheme)
+            .setTitle("有新版 " + r.version + (r.pre ? "（beta）" : ""))
+            .setMessage("目前是 " + Updater.current(this) + "。\n\n" + notes)
+            .setPositiveButton("更新", (d, w) -> installUpdate(r))
+            .setNegativeButton("以後再說", (d, w) -> Store.prefs(this).edit().putString("skipVersion", r.version).apply())
+            .show();
+    }
+
+    void installUpdate(Updater.Release r) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            new AlertDialog.Builder(this, R.style.DialogTheme)
+                .setMessage("要先允許這個 App「安裝不明應用程式」才能自動更新。允許後回來再按一次更新。")
+                .setPositiveButton("去設定", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))))
+                .setNegativeButton("取消", null).show();
+            return;
+        }
+        updating = true;
+        setUpdateStatus("下載中 0%");
+        new Thread(() -> {
+            Exception err = null;
+            try { Updater.install(this, r, p -> runOnUiThread(() -> setUpdateStatus("下載中 " + p + "%"))); }
+            catch (Exception e) { err = e; }
+            final Exception ex = err;
+            runOnUiThread(() -> {
+                updating = false;
+                if (ex == null) { setUpdateStatus("下載完成，請在系統畫面按「更新」"); return; }
+                setUpdateStatus("更新失敗");
+                new AlertDialog.Builder(this, R.style.DialogTheme)
+                    .setMessage("自動更新失敗：" + ex.getMessage() + "\n\n要開啟下載頁面手動下載嗎？")
+                    .setPositiveButton("開啟", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r.html))))
+                    .setNegativeButton("取消", null).show();
+            });
+        }).start();
+    }
+
     void copyDiag(SysClock.Result r) {
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         cm.setPrimaryClip(android.content.ClipData.newPlainText("clock-import", r.diag.toString()));
@@ -645,6 +743,24 @@ public class MainActivity extends Activity {
         card.addView(settingRow("從手機內建時鐘匯入", "把內建「時鐘」App 的鬧鐘複製過來，已經有的會略過", sync, Ui.WRAP));
         card.addView(Ui.sep(this));
 
+        // 更新
+        swUpd = new Switch(this);
+        refreshUpdateSwitch();
+        tintSwitch(swUpd);
+        swUpd.setOnCheckedChangeListener((v, on) -> Store.prefs(this).edit().putBoolean("noAutoUpdate", !on).putBoolean("updateAsked", true).apply());
+        card.addView(settingRow("自動檢查更新", "每天從 GitHub 檢查一次，有新版會詢問要不要更新", swUpd, Ui.WRAP));
+        card.addView(Ui.sep(this));
+        Switch swBeta = new Switch(this);
+        swBeta.setChecked(Store.prefs(this).getBoolean("betaUpdates", false));
+        tintSwitch(swBeta);
+        swBeta.setOnCheckedChangeListener((v, on) -> Store.prefs(this).edit().putBoolean("betaUpdates", on).remove("skipVersion").apply());
+        card.addView(settingRow("接收 beta 版", "還沒完整實測的預覽版，可能有問題", swBeta, Ui.WRAP));
+        card.addView(Ui.sep(this));
+        updateChip = Ui.chip(this, "檢查更新", false, v -> checkUpdate(true));
+        updateRow = settingRow("版本 " + Updater.current(this), "", updateChip, Ui.WRAP);
+        card.addView(updateRow);
+        card.addView(Ui.sep(this));
+
         LinearLayout sw = Ui.row(this);
         for (int c : Ui.SWATCHES) {
             View dot = new View(this);
@@ -679,7 +795,12 @@ public class MainActivity extends Activity {
         r.setPadding(0, Ui.dp(this, 13), 0, Ui.dp(this, 13));
         LinearLayout c = Ui.col(this);
         c.addView(Ui.text(this, title, 15, Ui.TEXT));
-        if (desc != null) c.addView(Ui.text(this, desc, 12, Ui.MUTED));
+        if (desc != null) {
+            TextView d = Ui.text(this, desc, 12, Ui.MUTED);
+            d.setTag("desc");
+            if (desc.isEmpty()) d.setVisibility(View.GONE);
+            c.addView(d);
+        }
         r.addView(c, Ui.lp(0, Ui.WRAP, 1));
         r.addView(control, Ui.margins(this, Ui.lp(controlWidth, Ui.WRAP), 12, 0, 0, 0));
         return r;

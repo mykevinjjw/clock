@@ -69,6 +69,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: out/*.exe
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
   android:
     runs-on: ubuntu-latest

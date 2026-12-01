@@ -109,10 +109,34 @@
               <Border Style="{StaticResource Sep}"/>
               <DockPanel Margin="0,12">
                 <CheckBox x:Name="swLan" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
-                <TextBox x:Name="tbLanCode" Style="{StaticResource Input}" DockPanel.Dock="Right" Width="96" MaxLength="12" ToolTip="配對碼：每台裝置要設成一樣"/>
+                <TextBox x:Name="tbLanCode" Style="{StaticResource Input}" DockPanel.Dock="Right" Width="96" VerticalAlignment="Center" MaxLength="12" ToolTip="配對碼：每台裝置要設成一樣"/>
                 <StackPanel Margin="0,0,12,0">
                   <TextBlock Text="區網同步關鬧鐘"/>
                   <TextBlock Text="同一個 Wi-Fi／區網、配對碼相同的電腦和手機：其他台在響時這裡會跳出提示，可以直接遠端關閉或貪睡；兩台同時間的鬧鐘在一台關掉，另一台也會跟著關。第一次開啟時 Windows 防火牆可能會詢問，請允許「私人網路」" Style="{StaticResource Desc}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <CheckBox x:Name="swAutoUpdate" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="自動檢查更新"/>
+                  <TextBlock Text="每天從 GitHub 檢查一次，有新版會詢問要不要更新" Style="{StaticResource Desc}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <CheckBox x:Name="swBeta" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="接收 beta 版"/>
+                  <TextBlock Text="還沒完整實測的預覽版，可能有問題" Style="{StaticResource Desc}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
+                <Button x:Name="btnUpdate" Style="{StaticResource SmallGhost}" Content="檢查更新" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                <StackPanel>
+                  <TextBlock x:Name="txtVersion" Text="版本"/>
+                  <TextBlock x:Name="txtUpdate" Text="" Style="{StaticResource Desc}"/>
                 </StackPanel>
               </DockPanel>
               <Border Style="{StaticResource Sep}"/>

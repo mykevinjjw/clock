@@ -66,6 +66,10 @@ namespace Clock
         [DataMember] public string TimerSound;
         [DataMember] public bool LanSync;     // 區網同步關鬧鐘
         [DataMember] public string LanCode;   // 配對碼
+        [DataMember] public bool NoAutoUpdate;  // true = 不自動檢查更新
+        [DataMember] public bool UpdateAsked;   // 已經問過要不要自動檢查更新
+        [DataMember] public bool BetaUpdates;   // 也接收 beta 版
+        [DataMember] public string SkipVersion; // 自動檢查時不再詢問這一版
         [DataMember] public int HeadphoneMode; // 有接耳機時：0 耳機和喇叭都響、1 只從耳機、2 只從喇叭
 
         public Settings() { SetDefaults(); }

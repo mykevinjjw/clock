@@ -40,12 +40,31 @@ namespace Clock
                 System.IO.File.WriteAllText(args[devIdx + 1], sb.ToString());
                 return 0;
             }
+            int updIdx = Array.IndexOf(args, "--updatetest"); // 測試用：檢查並下載更新（不重新開啟）
+            if (updIdx >= 0 && updIdx + 1 < args.Length)
+            {
+                string log;
+                try
+                {
+                    var r = Updater.Check(Array.IndexOf(args, "--beta") >= 0);
+                    log = "current=" + Updater.Current + " found=" + (r == null ? "none" : r.Version + " " + r.ExeUrl);
+                    if (r != null) { Updater.Download(r, p => { }); log += " downloaded ok; exe=" + Updater.ExePath; }
+                }
+                catch (Exception e) { log = "error " + e; }
+                System.IO.File.WriteAllText(args[updIdx + 1], log);
+                return 0;
+            }
             if (!NetCheck.Ensure(Array.IndexOf(args, "--force-netcheck") >= 0)) return 0;
             Store.Init();
             string id = "ClockAlarmApp" + (Store.IsTestProfile ? "." + Store.Dir.GetHashCode().ToString("X") : "");
             bool created;
             var mutex = new Mutex(true, @"Local\" + id + ".Instance", out created);
             var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\" + id + ".Show");
+            if (!created && Array.IndexOf(args, "--updated") >= 0)
+            {
+                // 剛更新完：等舊版結束
+                try { created = mutex.WaitOne(15000); } catch (AbandonedMutexException) { created = true; }
+            }
             if (!created)
             {
                 showEvent.Set(); // 已經在執行：叫原本的視窗出來
