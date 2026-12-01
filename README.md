@@ -142,6 +142,10 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.0-beta.1（預覽版）
+
+- 新增自動更新：同意後每天從 GitHub 檢查新版，有新版先詢問再下載安裝；設定裡可手動「檢查更新」、選擇接收 beta 版
+
 ### 1.1.1
 
 - 新增「接著耳機時鈴聲從」設定：耳機和喇叭一起響、只從耳機、只從喇叭（電腦和手機都有）
