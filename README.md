@@ -142,6 +142,10 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.0-beta.2（預覽版）
+
+- 選時間可以滑動：電腦版在數字上按住上下拖曳；手機版預設改成滾輪（可切回錶盤）
+
 ### 1.2.0-beta.1（預覽版）
 
 - 新增自動更新：同意後每天從 GitHub 檢查新版，有新版先詢問再下載安裝；設定裡可手動「檢查更新」、選擇接收 beta 版

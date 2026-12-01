@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -72,9 +73,38 @@ final class EditorDialog {
         tp.setMinute(a.minute);
         tp.setBackgroundColor(Color.TRANSPARENT);
         cTime.addView(tp, Ui.lp(Ui.MATCH, Ui.WRAP));
+        // 滾輪：上下滑動選時間（和錶盤二選一，記住上次用哪個）
+        TimePicker tw = new TimePicker(new ContextThemeWrapper(m, R.style.WheelTheme));
+        tw.setIs24HourView(true);
+        tw.setHour(a.hour);
+        tw.setMinute(a.minute);
+        tw.setBackgroundColor(Color.TRANSPARENT);
+        cTime.addView(tw, Ui.lp(Ui.MATCH, Ui.WRAP));
+        final boolean[] syncing = {false};
+        tw.setOnTimeChangedListener((p, h, mi) -> {
+            if (syncing[0]) return;
+            // 同步到錶盤；錶盤的監聽會更新「幾小時後響」
+            syncing[0] = true; tp.setHour(h); tp.setMinute(mi); syncing[0] = false;
+        });
+        final TextView[] modeChip = new TextView[1];
+        Runnable applyMode = () -> {
+            boolean wheel = Store.prefs(m).getBoolean("timeWheel", true);
+            tw.setVisibility(wheel ? View.VISIBLE : View.GONE);
+            tp.setVisibility(wheel ? View.GONE : View.VISIBLE);
+            if (modeChip[0] != null) modeChip[0].setText(wheel ? "改用錶盤" : "改用滾輪");
+        };
+        modeChip[0] = Ui.chip(m, "", false, v -> {
+            Store.prefs(m).edit().putBoolean("timeWheel", !Store.prefs(m).getBoolean("timeWheel", true)).apply();
+            applyMode.run();
+        });
+        LinearLayout modeRow = new LinearLayout(m);
+        modeRow.setGravity(Gravity.CENTER);
+        modeRow.addView(modeChip[0]);
+        applyMode.run();
         TextView until = Ui.text(m, "", 13, Ui.MUTED);
         until.setGravity(Gravity.CENTER);
         cTime.addView(until, Ui.margins(m, Ui.lp(Ui.MATCH, Ui.WRAP), 0, 4, 0, 0));
+        cTime.addView(modeRow, Ui.margins(m, Ui.lp(Ui.MATCH, Ui.WRAP), 0, 8, 0, 0));
 
         // ---- 標籤 ----
         LinearLayout cLabel = card(m, col, 12);
@@ -225,7 +255,10 @@ final class EditorDialog {
             Long n = Sched.plainNext(t, now);
             until.setText(n == null ? "" : Sched.until(n, now) + "後響");
         };
-        tp.setOnTimeChangedListener((p, h, mi) -> refreshTime[0].run());
+        tp.setOnTimeChangedListener((p, h, mi) -> {
+            if (!syncing[0]) { syncing[0] = true; tw.setHour(h); tw.setMinute(mi); syncing[0] = false; }
+            refreshTime[0].run();
+        });
         paintDays.run();
 
         save.setOnClickListener(v -> {

@@ -41,5 +41,15 @@
         <item name="android:numbersTextColor">#E8ECF4</item>
     </style>
 
+    <!-- 編輯鬧鐘的滾輪（上下滑選時間） -->
+    <style name="WheelTheme" parent="PickerTheme">
+        <item name="android:colorControlNormal">#4F9CFF</item>
+        <item name="android:timePickerStyle">@style/WheelStyle</item>
+    </style>
+
+    <style name="WheelStyle" parent="android:Widget.Material.TimePicker">
+        <item name="android:timePickerMode">spinner</item>
+    </style>
+
     <color name="bg">#0B0D14</color>
 </resources>

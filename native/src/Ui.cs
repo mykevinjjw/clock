@@ -228,7 +228,37 @@ namespace Clock
             Box.PreviewTextInput += (s, e) => { foreach (var ch in e.Text) if (!char.IsDigit(ch)) e.Handled = true; };
             DataObject.AddPastingHandler(Box, (s, e) => e.CancelCommand());
             Box.GotKeyboardFocus += (s, e) => Box.Dispatcher.BeginInvoke(new Action(Box.SelectAll));
-            Box.PreviewMouseLeftButtonDown += (s, e) => { if (!Box.IsKeyboardFocusWithin) { e.Handled = true; Box.Focus(); } };
+            // 按住上下拖曳（滑鼠或觸控）調整數字；沒拖動就當成點一下，進入打字
+            double dragY = 0; int dragStart = 0; bool pressed = false, dragged = false;
+            Box.PreviewMouseLeftButtonDown += (s, e) =>
+            {
+                if (Box.IsKeyboardFocusWithin) return;
+                e.Handled = true;
+                pressed = true; dragged = false;
+                dragY = e.GetPosition(Box).Y; dragStart = Value;
+                Box.CaptureMouse();
+            };
+            Box.PreviewMouseMove += (s, e) =>
+            {
+                if (!pressed) return;
+                double dy = dragY - e.GetPosition(Box).Y;   // 往上拖 = 變大
+                int steps = (int)(dy / 14);
+                if (steps != 0) dragged = true;
+                if (dragged) { Value = dragStart + steps; e.Handled = true; }
+            };
+            Box.PreviewMouseLeftButtonUp += (s, e) =>
+            {
+                if (!pressed) return;
+                pressed = false;
+                Box.ReleaseMouseCapture();
+                e.Handled = true;
+                if (!dragged) Box.Focus();
+            };
+            Box.LostMouseCapture += (s, e) => { pressed = false; };
+            Box.Cursor = Cursors.SizeNS;
+            Box.GotKeyboardFocus += (s, e) => Box.Cursor = Cursors.IBeam;
+            Box.LostKeyboardFocus += (s, e) => Box.Cursor = Cursors.SizeNS;
+            Box.ToolTip = "上下拖曳或滾輪調整，點一下可直接輸入";
             Box.LostKeyboardFocus += (s, e) => Value = Value;
             Box.TextChanged += (s, e) => { if (Changed != null) Changed(); };
             Box.PreviewKeyDown += (s, e) =>
