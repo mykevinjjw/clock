@@ -14,7 +14,7 @@ import java.io.File;
 /** 播放鈴聲（內建或匯入的音樂），走「鬧鐘」音量；音量固定為鬧鐘設定值，可選擇溫和喚醒 */
 public final class AlarmPlayer {
     private final Context ctx;
-    private MediaPlayer mp;
+    private MediaPlayer mp, mp2;
     private final Handler h = new Handler(Looper.getMainLooper());
     private Runnable fade;
     public Runnable onStopped;
@@ -40,12 +40,38 @@ public final class AlarmPlayer {
 
     public boolean playing() { return mp != null; }
 
+    /** 建一個播放器：media = 走媒體聲道（三星等系統不會把它硬拉到喇叭），device = 指定輸出裝置 */
+    private MediaPlayer make(File f, boolean media, AudioDeviceInfo device) throws Exception {
+        MediaPlayer p = new MediaPlayer();
+        try {
+            p.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(media ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_ALARM)
+                .setContentType(media ? AudioAttributes.CONTENT_TYPE_MUSIC : AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            if (device != null) p.setPreferredDevice(device);
+            p.setDataSource(f.getPath());
+            p.setLooping(true);
+            p.prepare();
+            return p;
+        } catch (Exception e) { p.release(); throw e; }
+    }
+
+    /** 媒體音量至少跟鬧鐘音量一樣大（比例），停下來再還原 */
+    private void raiseMusic(AudioManager am) {
+        int alarmMax = am.getStreamMaxVolume(AudioManager.STREAM_ALARM), musicMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        int want = Math.round((float) am.getStreamVolume(AudioManager.STREAM_ALARM) / Math.max(1, alarmMax) * musicMax);
+        int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        if (want > cur) {
+            if (prevMusicVol < 0) prevMusicVol = cur;
+            try { am.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0); } catch (Exception ignored) {}
+        }
+    }
+
     public void start(String soundId, double volume, boolean fadeIn) {
         stop();
         File f = Store.soundFile(ctx, soundId);
         float target = (float) Math.max(0, Math.min(1, volume * volume)); // 依聽感換算
-        MediaPlayer p = new MediaPlayer();
-        // 有接耳機時：只從耳機 → 走媒體音量並指定耳機（鬧鐘音量系統會強制喇叭也響）；只從喇叭 → 指定內建喇叭
+        // 有接耳機時：0 兩邊都響 → 喇叭一個（鬧鐘聲道）、耳機一個（媒體聲道），不靠系統分配
+        //            1 只從耳機 → 媒體聲道指定耳機；2 只從喇叭 → 鬧鐘聲道指定內建喇叭
         AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
         AudioDeviceInfo phone = null, speaker = null;
         for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
@@ -53,34 +79,26 @@ public final class AlarmPlayer {
             if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) speaker = d;
         }
         int mode = headphoneMode(ctx);
-        boolean phonesOnly = phone != null && mode == 1;
-        AudioDeviceInfo prefer = phone == null ? null : mode == 1 ? phone : mode == 2 ? speaker : null;
+        MediaPlayer p, p2 = null;
         try {
-            p.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(phonesOnly ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_ALARM)
-                .setContentType(phonesOnly ? AudioAttributes.CONTENT_TYPE_MUSIC : AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            if (prefer != null) p.setPreferredDevice(prefer);
-            if (phonesOnly) {
-                // 媒體音量至少跟鬧鐘音量一樣大（比例），停下來再還原
-                int alarmMax = am.getStreamMaxVolume(AudioManager.STREAM_ALARM), musicMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                int want = Math.round((float) am.getStreamVolume(AudioManager.STREAM_ALARM) / Math.max(1, alarmMax) * musicMax);
-                int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-                if (want > cur) {
-                    if (prevMusicVol < 0) prevMusicVol = cur;
-                    try { am.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0); } catch (Exception ignored) {}
-                }
+            if (phone == null) p = make(f, false, null);
+            else if (mode == 1) { p = make(f, true, phone); raiseMusic(am); }
+            else if (mode == 2) p = make(f, false, speaker);
+            else {
+                p = make(f, false, speaker);
+                try { p2 = make(f, true, phone); raiseMusic(am); } catch (Exception e) { p2 = null; }
             }
-            p.setDataSource(f.getPath());
-            p.setLooping(true);
-            p.prepare();
         } catch (Exception e) {
-            p.release();
             if (soundId != null && !soundId.startsWith("tone:classic")) { start("tone:classic", volume, fadeIn); }
             return;
         }
-        mp = p;
-        p.setVolume(fadeIn ? 0.003f : target, fadeIn ? 0.003f : target);
+        mp = p; mp2 = p2;
+        final MediaPlayer q = p2;
+        float v0 = fadeIn ? 0.003f : target;
+        p.setVolume(v0, v0);
+        if (q != null) q.setVolume(v0, v0);
         p.start();
+        if (q != null) q.start();
         if (fadeIn) {
             final long t0 = SystemClock.elapsedRealtime();
             fade = new Runnable() {
@@ -89,6 +107,7 @@ public final class AlarmPlayer {
                     double k = (SystemClock.elapsedRealtime() - t0) / 30000.0;
                     float v = (float) (0.003 + (target - 0.003) * Math.min(1, k));
                     p.setVolume(v, v);
+                    if (q != null && mp2 == q) q.setVolume(v, v);
                     if (k < 1) h.postDelayed(this, 250);
                 }
             };
@@ -103,6 +122,7 @@ public final class AlarmPlayer {
             mp = null;
             try { p.stop(); } catch (Exception ignored) {}
             p.release();
+            if (mp2 != null) { MediaPlayer q = mp2; mp2 = null; try { q.stop(); } catch (Exception ignored) {} q.release(); }
             if (onStopped != null) onStopped.run();
         }
         if (prevMusicVol >= 0) {

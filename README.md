@@ -142,6 +142,10 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.0-beta.6（預覽版）
+
+- 手機版：接著耳機選「耳機和喇叭都響」時，改成分別指定喇叭和耳機各播一份，不再交給系統分配（三星手機原本可能兩邊都沒聲音）
+
 ### 1.2.0-beta.5（預覽版）
 
 - 手機版：修正用滾輪選時間（特別是直接打字輸入分鐘）存檔後分鐘變成 00
