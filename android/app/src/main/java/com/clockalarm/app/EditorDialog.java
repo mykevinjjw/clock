@@ -89,6 +89,10 @@ final class EditorDialog {
         final TextView[] modeChip = new TextView[1];
         Runnable applyMode = () -> {
             boolean wheel = Store.prefs(m).getBoolean("timeWheel", true);
+            // 切換前把目前看得到的時間抄到另一個（不靠監聽同步）
+            TimePicker from = tw.getVisibility() == View.VISIBLE ? tw : tp, to = from == tw ? tp : tw;
+            from.clearFocus();
+            syncing[0] = true; to.setHour(from.getHour()); to.setMinute(from.getMinute()); syncing[0] = false;
             tw.setVisibility(wheel ? View.VISIBLE : View.GONE);
             tp.setVisibility(wheel ? View.GONE : View.VISIBLE);
             if (modeChip[0] != null) modeChip[0].setText(wheel ? "改用錶盤" : "改用滾輪");
@@ -250,7 +254,8 @@ final class EditorDialog {
         // 「幾小時幾分後響」
         refreshTime[0] = () -> {
             Alarm t = new Alarm();
-            t.hour = tp.getHour(); t.minute = tp.getMinute(); t.days = mask[0];
+            TimePicker shown = tw.getVisibility() == View.VISIBLE ? tw : tp;
+            t.hour = shown.getHour(); t.minute = shown.getMinute(); t.days = mask[0];
             long now = System.currentTimeMillis();
             Long n = Sched.plainNext(t, now);
             until.setText(n == null ? "" : Sched.until(n, now) + "後響");
@@ -262,7 +267,10 @@ final class EditorDialog {
         paintDays.run();
 
         save.setOnClickListener(v -> {
-            a.hour = tp.getHour(); a.minute = tp.getMinute();
+            // 以畫面上看得到的那個為準；先讓滾輪結束輸入（手動打字的數字要失去焦點才會生效）
+            TimePicker shown = tw.getVisibility() == View.VISIBLE ? tw : tp;
+            shown.clearFocus();
+            a.hour = shown.getHour(); a.minute = shown.getMinute();
             a.label = et.getText().toString().trim();
             a.days = mask[0];
             a.sound = sound[0];
