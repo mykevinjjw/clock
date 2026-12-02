@@ -239,6 +239,7 @@ namespace Clock
         public void Quit()
         {
             quitting = true;
+            BackupTask.Remove(); // 使用者自己結束：不要再被備援叫起來（更新重開時新版會重新登記）
             Ringer.Stop(true, true);
             Sound.Stop();
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
@@ -417,6 +418,8 @@ namespace Clock
             if (timerState == TimerState.Running && (wakeAt == null || timerEnd < wakeAt)) wakeAt = timerEnd;
             nextRing = S.WakeFromSleep ? wakeAt : null;
             ArmWake(false);
+            // 備援：程式萬一沒在跑，Windows 工作排程器會在鬧鐘前把它叫起來
+            BackupTask.Schedule(best, S.WakeFromSleep);
         }
 
         DateTime? nextRing;

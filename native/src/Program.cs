@@ -16,7 +16,7 @@ using System.Windows.Threading;
 [assembly: AssemblyDescription("Windows 桌面鬧鐘")]
 [assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0-beta.3")]
+[assembly: AssemblyInformationalVersion("1.2.0-beta.4")]
 
 namespace Clock
 {
@@ -67,7 +67,8 @@ namespace Clock
             }
             if (!created)
             {
-                showEvent.Set(); // 已經在執行：叫原本的視窗出來
+                // 已經在執行：叫原本的視窗出來（開機啟動或備援排程帶 --hidden 時不打擾）
+                if (Array.IndexOf(args, "--hidden") < 0) showEvent.Set();
                 return 0;
             }
 

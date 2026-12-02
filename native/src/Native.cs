@@ -119,6 +119,80 @@ namespace Clock
         }
     }
 
+    // ================= 備援排程 =================
+    /// <summary>
+    /// 在 Windows 工作排程器登記「下一個鬧鐘前 2 分鐘啟動鬧鐘程式」。
+    /// 程式正常在跑時，新開的那份帶 --hidden 會直接結束；程式被關掉或當掉時就會被叫起來照常響。
+    /// </summary>
+    public static class BackupTask
+    {
+        public const string Name = "鬧鐘 備援啟動";
+        static string last;
+
+        public static void Schedule(DateTime? next, bool wake)
+        {
+            if (Store.IsTestProfile) return;
+            string key = next == null ? "" : next.Value.ToString("s") + wake;
+            if (key == last) return;
+            last = key;
+            string exe = Assembly.GetEntryAssembly().Location;
+            var th = new Thread(() =>
+            {
+                try
+                {
+                    if (next == null) { Run("/Delete /TN \"" + Name + "\" /F"); Note("沒有鬧鐘，已移除"); return; }
+                    var at = next.Value.AddMinutes(-2);
+                    if (at < DateTime.Now) at = DateTime.Now.AddSeconds(30);
+                    string xml =
+"<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n" +
+"<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n" +
+"  <RegistrationInfo><Description>鬧鐘程式沒在執行時，在下一個鬧鐘前把它叫起來</Description></RegistrationInfo>\n" +
+"  <Triggers><TimeTrigger><StartBoundary>" + at.ToString("yyyy-MM-ddTHH:mm:ss") + "</StartBoundary><Enabled>true</Enabled></TimeTrigger></Triggers>\n" +
+"  <Principals><Principal id=\"Author\"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>\n" +
+"  <Settings>\n" +
+"    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\n" +
+"    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\n" +
+"    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\n" +
+"    <StartWhenAvailable>true</StartWhenAvailable>\n" +
+"    <WakeToRun>" + (wake ? "true" : "false") + "</WakeToRun>\n" +
+"    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>\n" +
+"    <Enabled>true</Enabled>\n" +
+"  </Settings>\n" +
+"  <Actions Context=\"Author\"><Exec><Command>" + System.Security.SecurityElement.Escape(exe) + "</Command><Arguments>--hidden</Arguments></Exec></Actions>\n" +
+"</Task>\n";
+                    string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "clock-backup-task.xml");
+                    System.IO.File.WriteAllText(tmp, xml, System.Text.Encoding.Unicode);
+                    int code = Run("/Create /TN \"" + Name + "\" /XML \"" + tmp + "\" /F");
+                    Note("排程 " + at.ToString("yyyy-MM-dd HH:mm") + " 結果 " + code);
+                    try { System.IO.File.Delete(tmp); } catch { }
+                    if (code != 0) { last = null; Program.Log(new Exception("備援排程建立失敗，代碼 " + code)); }
+                }
+                catch (Exception e) { last = null; Program.Log(e); Note("失敗 " + e.Message); }
+            });
+            th.IsBackground = true;
+            th.Start();
+        }
+
+        public static void Remove()
+        {
+            if (Store.IsTestProfile) return;
+            last = null;
+            try { Run("/Delete /TN \"" + Name + "\" /F"); } catch { }
+        }
+
+        /// <summary>最後一次排程的結果，方便查問題</summary>
+        static void Note(string s)
+        {
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(Store.LocalDir, "backup-task.txt"), DateTime.Now.ToString("s") + " " + s); } catch { }
+        }
+
+        static int Run(string args)
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("schtasks.exe", args) { CreateNoWindow = true, UseShellExecute = false };
+            using (var p = System.Diagnostics.Process.Start(psi)) { p.WaitForExit(15000); return p.HasExited ? p.ExitCode : -1; }
+        }
+    }
+
     // ================= 開機自動啟動 =================
     public static class AutoStart
     {
