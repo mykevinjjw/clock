@@ -122,21 +122,45 @@ namespace Clock
     // ================= 開機自動啟動 =================
     public static class AutoStart
     {
+        // 以前用登錄檔 Run 機碼，但有些 Windows 11 開機時會略過它（實際遇到過）；
+        // 現在改成放在「啟動」資料夾的捷徑，舊的 Run 設定會自動換掉。
         const string KEY = @"Software\Microsoft\Windows\CurrentVersion\Run", NAME = "ClockAlarm";
 
-        public static bool Get()
+        static string LinkPath { get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "鬧鐘.lnk"); } }
+
+        static bool HasRunKey()
         {
             using (var k = Registry.CurrentUser.OpenSubKey(KEY))
                 return k != null && k.GetValue(NAME) != null;
         }
 
+        public static bool Get() { return System.IO.File.Exists(LinkPath) || HasRunKey(); }
+
         public static void Set(bool on)
         {
             if (Store.IsTestProfile) return;
-            using (var k = Registry.CurrentUser.CreateSubKey(KEY))
+            using (var k = Registry.CurrentUser.CreateSubKey(KEY)) k.DeleteValue(NAME, false);
+            if (!on) { try { System.IO.File.Delete(LinkPath); } catch { } return; }
+            try
             {
-                if (on) k.SetValue(NAME, "\"" + Assembly.GetEntryAssembly().Location + "\" --hidden");
-                else k.DeleteValue(NAME, false);
+                string exe = Assembly.GetEntryAssembly().Location;
+                var t = Type.GetTypeFromProgID("WScript.Shell");
+                object sh = Activator.CreateInstance(t);
+                object lnk = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, sh, new object[] { LinkPath });
+                var lt = lnk.GetType();
+                lt.InvokeMember("TargetPath", BindingFlags.SetProperty, null, lnk, new object[] { exe });
+                lt.InvokeMember("Arguments", BindingFlags.SetProperty, null, lnk, new object[] { "--hidden" });
+                lt.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, lnk, new object[] { System.IO.Path.GetDirectoryName(exe) });
+                lt.InvokeMember("Description", BindingFlags.SetProperty, null, lnk, new object[] { "鬧鐘（開機自動啟動）" });
+                lt.InvokeMember("Save", BindingFlags.InvokeMethod, null, lnk, null);
+                System.Runtime.InteropServices.Marshal.FinalReleaseComObject(lnk);
+                System.Runtime.InteropServices.Marshal.FinalReleaseComObject(sh);
+            }
+            catch (Exception e)
+            {
+                // 建捷徑失敗就退回登錄檔
+                Program.Log(e);
+                using (var k = Registry.CurrentUser.CreateSubKey(KEY)) k.SetValue(NAME, "\"" + Assembly.GetEntryAssembly().Location + "\" --hidden");
             }
         }
 

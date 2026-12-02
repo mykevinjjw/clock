@@ -577,31 +577,14 @@ public class MainActivity extends Activity {
             .show();
     }
 
+    /** 用瀏覽器下載新版 APK，交給系統安裝（App 本身不要求「安裝應用程式」權限，避免被 Play 安全防護誤判） */
     void installUpdate(Updater.Release r) {
-        if (!getPackageManager().canRequestPackageInstalls()) {
-            new AlertDialog.Builder(this, R.style.DialogTheme)
-                .setMessage("要先允許這個 App「安裝不明應用程式」才能自動更新。允許後回來再按一次更新。")
-                .setPositiveButton("去設定", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))))
-                .setNegativeButton("取消", null).show();
-            return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r.apkUrl)));
+            setUpdateStatus("下載完成後，點通知或在「下載」裡開啟 APK 安裝");
+        } catch (Exception e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r.html))); } catch (Exception ignored) { toast("沒有可以開啟網頁的 App"); }
         }
-        updating = true;
-        setUpdateStatus("下載中 0%");
-        new Thread(() -> {
-            Exception err = null;
-            try { Updater.install(this, r, p -> runOnUiThread(() -> setUpdateStatus("下載中 " + p + "%"))); }
-            catch (Exception e) { err = e; }
-            final Exception ex = err;
-            runOnUiThread(() -> {
-                updating = false;
-                if (ex == null) { setUpdateStatus("下載完成，請在系統畫面按「更新」"); return; }
-                setUpdateStatus("更新失敗");
-                new AlertDialog.Builder(this, R.style.DialogTheme)
-                    .setMessage("自動更新失敗：" + ex.getMessage() + "\n\n要開啟下載頁面手動下載嗎？")
-                    .setPositiveButton("開啟", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r.html))))
-                    .setNegativeButton("取消", null).show();
-            });
-        }).start();
     }
 
     void copyDiag(SysClock.Result r) {

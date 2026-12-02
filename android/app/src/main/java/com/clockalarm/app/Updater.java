@@ -1,24 +1,18 @@
 package com.clockalarm.app;
 
-import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageInstaller;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
  * 從 GitHub Releases 檢查並安裝新版（電腦版 Updater.cs 的手機版）。
- * 安裝用系統的 PackageInstaller：系統會跳出確認畫面，第一次會要求允許「安裝不明應用程式」。
+ * 只負責檢查；下載安裝交給瀏覽器和系統（App 不要求安裝權限）。
  */
 public final class Updater {
     private Updater() {}
@@ -103,50 +97,5 @@ public final class Updater {
         int[] n = new int[3];
         for (int i = 0; i < 3 && i < p.length; i++) try { n[i] = Integer.parseInt(p[i]); } catch (NumberFormatException ignored) {}
         return n;
-    }
-
-    public interface Progress { void on(int percent); }
-
-    /** 下載 APK 交給系統安裝（背景執行緒）。之後系統會跳出確認畫面。 */
-    public static void install(Context c, Release r, Progress progress) throws Exception {
-        PackageInstaller pi = c.getPackageManager().getPackageInstaller();
-        PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        sp.setAppPackageName(c.getPackageName());
-        int id = pi.createSession(sp);
-        try (PackageInstaller.Session s = pi.openSession(id)) {
-            HttpURLConnection h = open(r.apkUrl);
-            try (InputStream in = h.getInputStream(); OutputStream out = s.openWrite("clock.apk", 0, -1)) {
-                long total = h.getContentLengthLong() > 0 ? h.getContentLengthLong() : r.size, done = 0;
-                byte[] buf = new byte[65536];
-                int n, last = -1;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                    done += n;
-                    int p = total > 0 ? (int) (done * 100 / total) : 0;
-                    if (p != last) { last = p; progress.on(p); }
-                }
-                s.fsync(out);
-            } finally { h.disconnect(); }
-            Intent cb = new Intent(c, Result.class);
-            PendingIntent pend = PendingIntent.getBroadcast(c, 77, cb, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-            s.commit(pend.getIntentSender());
-        } catch (Exception e) {
-            try { pi.abandonSession(id); } catch (Exception ignored) {}
-            throw e;
-        }
-    }
-
-    /** 系統安裝的結果：需要使用者確認就跳出確認畫面 */
-    public static class Result extends BroadcastReceiver {
-        @Override public void onReceive(Context c, Intent i) {
-            int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                @SuppressWarnings("deprecation") Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirm != null) { confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(confirm); }
-            } else if (st != PackageInstaller.STATUS_SUCCESS) {
-                String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                Toast.makeText(c, "更新沒有完成" + (msg == null ? "" : "：" + msg), Toast.LENGTH_LONG).show();
-            }
-        }
     }
 }

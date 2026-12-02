@@ -142,6 +142,12 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.0-beta.3（預覽版）
+
+- 電腦版：開機自動啟動改用「啟動」資料夾捷徑（有些 Windows 11 會略過登錄檔的啟動項目），舊設定自動轉換
+- 手機版：更新改成用瀏覽器下載 APK，App 不再要求「安裝應用程式」權限（避免被 Play 安全防護封鎖）
+- 手機版：修正對話框沒有底色、文字和背後畫面疊在一起
+
 ### 1.2.0-beta.2（預覽版）
 
 - 選時間可以滑動：電腦版在數字上按住上下拖曳；手機版預設改成滾輪（可切回錶盤）

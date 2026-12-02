@@ -19,8 +19,10 @@
     <style name="DialogTheme" parent="android:Theme.Material.Dialog.Alert">
         <item name="android:colorAccent">#4F9CFF</item>
         <item name="android:colorControlActivated">#4F9CFF</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
+        <!-- 用 Material 對話框預設的圓角底，顏色換成深色卡片色 -->
+        <item name="android:colorBackground">#1A1F2B</item>
         <item name="android:textColorPrimary">#E8ECF4</item>
+        <item name="android:textColorSecondary">#C4CAD6</item>
     </style>
 
     <!-- 編輯鬧鐘的時鐘錶盤（深色） -->
