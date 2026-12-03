@@ -8,11 +8,11 @@
 
 | 檔案 | 平台 | 需求 |
 | --- | --- | --- |
-| `Clock-Setup-x.y.z.exe` | Windows（安裝版） | 執行後安裝到 `%LOCALAPPDATA%\Programs\鬧鐘`（不需要系統管理員），建立開始功能表與桌面捷徑，可在 Windows「設定 → 應用程式」解除安裝 |
+| `Clock-Setup-x.y.z.exe` | Windows（安裝版） | 一般的安裝精靈（Inno Setup）：選擇位置、桌面捷徑、開機啟動；預設裝到 `%LOCALAPPDATA%\Programs\鬧鐘`（不需要系統管理員），可在 Windows「設定 → 應用程式」解除安裝 |
 | `Clock-Portable-x.y.z.exe` | Windows（便攜版） | 免安裝，直接執行；鬧鐘與設定存在 exe 旁邊的「鬧鐘資料」資料夾，可以整個放進隨身碟帶著走 |
 | `Clock-x.y.z.apk` | Android | Android 11 以上 |
 
-Windows 版需要 Windows 10 / 11 與 .NET Framework 4.8（缺少時會自動下載安裝）。安裝版和便攜版是同一個程式，依檔名決定行為：檔名含 `Setup` 是安裝程式；檔名含 `Portable`，或 exe 旁邊有「鬧鐘資料」資料夾，就是便攜版。
+Windows 版需要 Windows 10 / 11 與 .NET Framework 4.8（缺少時會自動下載安裝）。便攜版的判斷：檔名含 `Portable`，或 exe 旁邊有「鬧鐘資料」資料夾。安裝程式由 [installer/clock.iss](installer/clock.iss) 建置。
 | `Clock-x.y.z.apk` | Android | Android 11 以上 |
 
 ## 功能
@@ -105,7 +105,7 @@ scripts/         產生圖示的腳本
 
 ## 移除
 
-**安裝版**：在 Windows「設定 → 應用程式」找到「鬧鐘」解除安裝。會移除程式、捷徑、開機啟動與備援排程，並詢問要不要一起刪除鬧鐘資料。
+**安裝版**：在 Windows「設定 → 應用程式」找到「鬧鐘」解除安裝。會移除程式、捷徑、開機啟動與備援排程，最後詢問要不要一起刪除鬧鐘資料（預設保留）。
 
 **便攜版**：
 
@@ -146,6 +146,11 @@ This program will not transfer any information to other networked systems unless
 [MIT License](LICENSE)
 
 ## 版本紀錄
+
+### 1.2.0-beta.9（預覽版）
+
+- 安裝版改用一般的安裝精靈（Inno Setup，繁體中文）：可選安裝位置、桌面捷徑、開機啟動；解除安裝時詢問是否保留鬧鐘資料。從 beta.8 的安裝版直接覆蓋安裝即可
+- 安裝版的自動更新改用新的安裝程式靜默更新，Windows「應用程式」裡的版本號會跟著更新
 
 ### 1.2.0-beta.8（預覽版）
 

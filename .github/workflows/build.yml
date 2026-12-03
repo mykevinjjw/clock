@@ -62,9 +62,13 @@ jobs:
           $v = '${{ github.ref_name }}'.TrimStart('v')
           $src = if (Test-Path signed/Clock.exe) { 'signed/Clock.exe' } else { 'native/bin/Clock.exe' }
           New-Item -ItemType Directory -Force out | Out-Null
-          # 同一個程式，依檔名決定：Setup = 安裝程式，Portable = 便攜版（資料放在 exe 旁邊）
-          Copy-Item $src "out/Clock-Setup-$v.exe"
+          # 便攜版：程式本身，資料放在 exe 旁邊的「鬧鐘資料」
           Copy-Item $src "out/Clock-Portable-$v.exe"
+          # 安裝版：Inno Setup 安裝程式（GitHub 的 Windows 映像已內建 Inno Setup 6，沒有就用 choco 裝）
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Q "/DAppVersion=$v" "/DSrcExe=$PWD\$src" "/O$PWD\out" installer/clock.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')

@@ -16,7 +16,7 @@ using System.Windows.Threading;
 [assembly: AssemblyDescription("Windows 桌面鬧鐘")]
 [assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0-beta.8")]
+[assembly: AssemblyInformationalVersion("1.2.0-beta.9")]
 
 namespace Clock
 {
@@ -56,9 +56,9 @@ namespace Clock
             }
             if (!NetCheck.Ensure(Array.IndexOf(args, "--force-netcheck") >= 0)) return 0;
             Store.Init();
-            bool quiet = Array.IndexOf(args, "--quiet") >= 0;
-            if (Install.IsSetup) return Install.RunSetup(quiet);              // 安裝版的安裝程式（檔名含 Setup）
-            if (Array.IndexOf(args, "--uninstall") >= 0) return Install.RunUninstall(quiet);
+            // 給安裝程式（installer\clock.iss）用
+            if (Array.IndexOf(args, "--quit-running") >= 0) return Install.QuitRunning();
+            if (Array.IndexOf(args, "--uninstall-cleanup") >= 0) return Install.UninstallCleanup();
             string id ="ClockAlarmApp" + (Store.IsTestProfile ? "." + Store.Dir.GetHashCode().ToString("X") : "");
             bool created;
             var mutex = new Mutex(true, @"Local\" + id + ".Instance", out created);

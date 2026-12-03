@@ -31,7 +31,7 @@ namespace Clock
             [DataMember(Name = "assets")] public List<GhAsset> Assets;
         }
 
-        public class Release { public string Version, Notes, ExeUrl, Html; public bool Pre; }
+        public class Release { public string Version, Notes, ExeUrl, SetupUrl, Html; public bool Pre; }
 
         public static string Current
         {
@@ -68,15 +68,18 @@ namespace Clock
             {
                 if (r.Draft || (r.Pre && !beta) || string.IsNullOrEmpty(r.Tag)) continue;
                 string v = r.Tag.TrimStart('v', 'V');
-                string exe = null;
+                // Clock-Setup-*.exe 是安裝程式（給安裝版更新用），其他 .exe 是程式本身（便攜版）
+                string exe = null, setup = null;
                 if (r.Assets != null)
                     foreach (var a in r.Assets)
-                        // 安裝版、便攜版是同一個程式（依檔名決定行為），下載哪個都一樣；優先選不是 Setup 的
-                        if (a.Name != null && a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-                            && (exe == null || a.Name.IndexOf("setup", StringComparison.OrdinalIgnoreCase) < 0)) exe = a.Url;
-                if (exe == null || Compare(v, Current) <= 0) continue;
+                    {
+                        if (a.Name == null || !a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (a.Name.IndexOf("setup", StringComparison.OrdinalIgnoreCase) >= 0) setup = a.Url; else exe = a.Url;
+                    }
+                if (Install.IsInstalled ? setup == null : exe == null) continue;
+                if (Compare(v, Current) <= 0) continue;
                 if (best == null || Compare(v, best.Version) > 0)
-                    best = new Release { Version = v, Notes = r.Body ?? "", ExeUrl = exe, Html = r.Html, Pre = r.Pre };
+                    best = new Release { Version = v, Notes = r.Body ?? "", ExeUrl = exe, SetupUrl = setup, Html = r.Html, Pre = r.Pre };
             }
             return best;
         }
@@ -119,8 +122,11 @@ namespace Clock
         }
 
         /// <summary>下載並換掉 exe（背景執行緒）。失敗會丟例外；成功後要重新開啟程式。</summary>
+        static string pendingSetup;
+
         public static void Download(Release r, Action<int> progress)
         {
+            if (Install.IsInstalled && r.SetupUrl != null) { DownloadSetup(r, progress); return; }
             string exe = ExePath, tmp = exe + ".new";
             using (var w = Client())
             {
@@ -143,8 +149,33 @@ namespace Clock
             catch { File.Move(old, exe); throw; }
         }
 
+        /// <summary>安裝版：下載新的安裝程式，Restart() 時靜默安裝（安裝程式會請這個程式結束、換檔、再開啟）</summary>
+        static void DownloadSetup(Release r, Action<int> progress)
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "Clock-Setup-update.exe");
+            using (var w = Client())
+            {
+                var done = new System.Threading.ManualResetEvent(false);
+                Exception err = null;
+                w.DownloadProgressChanged += (s, e) => progress(e.ProgressPercentage);
+                w.DownloadFileCompleted += (s, e) => { err = e.Error; done.Set(); };
+                w.DownloadFileAsync(new Uri(r.SetupUrl), tmp);
+                done.WaitOne();
+                if (err != null) { try { File.Delete(tmp); } catch { } throw err; }
+            }
+            var fi = new FileInfo(tmp);
+            using (var f = File.OpenRead(tmp))
+                if (fi.Length < 50000 || f.ReadByte() != 'M' || f.ReadByte() != 'Z') { f.Close(); File.Delete(tmp); throw new InvalidDataException("下載的檔案不正確"); }
+            pendingSetup = tmp;
+        }
+
         public static void Restart()
         {
+            if (pendingSetup != null)
+            {
+                Process.Start(new ProcessStartInfo(pendingSetup, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /SHOWAPP=1") { UseShellExecute = false });
+                return;
+            }
             Process.Start(new ProcessStartInfo(ExePath, "--updated") { UseShellExecute = false });
         }
     }

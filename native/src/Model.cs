@@ -94,7 +94,7 @@ namespace Clock
         {
             var prof = Environment.GetEnvironmentVariable("CLOCK_PROFILE");
             IsTestProfile = !string.IsNullOrEmpty(prof);
-            string portable = IsTestProfile || Install.IsSetup ? null : Install.PortableDir; // 便攜版：資料放在 exe 旁邊
+            string portable = IsTestProfile ? null : Install.PortableDir; // 便攜版：資料放在 exe 旁邊
             IsPortable = portable != null;
             if (IsPortable) prof = portable;
             Dir = prof != null && prof.Length > 0 ? prof : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClockAlarm");
