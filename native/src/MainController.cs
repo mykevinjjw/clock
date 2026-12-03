@@ -112,7 +112,7 @@ namespace Clock
         void SetupUpdates()
         {
             Updater.CleanupOld();
-            txtVersion.Text = "版本 " + Updater.Current;
+            txtVersion.Text = "版本 " + Updater.Current + (Store.IsPortable ? "（便攜版）" : Install.IsInstalled ? "（安裝版）" : "");
             swAutoUpdate.IsChecked = S.UpdateAsked && !S.NoAutoUpdate;
             swAutoUpdate.Click += (s, e) => { S.NoAutoUpdate = swAutoUpdate.IsChecked != true; S.UpdateAsked = true; SaveSettings(); };
             swBeta.IsChecked = S.BetaUpdates;

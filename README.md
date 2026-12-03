@@ -8,7 +8,11 @@
 
 | 檔案 | 平台 | 需求 |
 | --- | --- | --- |
-| `Clock-x.y.z.exe` | Windows | Windows 10 / 11，免安裝，直接執行（需要 .NET Framework 4.8，缺少時會自動下載安裝） |
+| `Clock-Setup-x.y.z.exe` | Windows（安裝版） | 執行後安裝到 `%LOCALAPPDATA%\Programs\鬧鐘`（不需要系統管理員），建立開始功能表與桌面捷徑，可在 Windows「設定 → 應用程式」解除安裝 |
+| `Clock-Portable-x.y.z.exe` | Windows（便攜版） | 免安裝，直接執行；鬧鐘與設定存在 exe 旁邊的「鬧鐘資料」資料夾，可以整個放進隨身碟帶著走 |
+| `Clock-x.y.z.apk` | Android | Android 11 以上 |
+
+Windows 版需要 Windows 10 / 11 與 .NET Framework 4.8（缺少時會自動下載安裝）。安裝版和便攜版是同一個程式，依檔名決定行為：檔名含 `Setup` 是安裝程式；檔名含 `Portable`，或 exe 旁邊有「鬧鐘資料」資料夾，就是便攜版。
 | `Clock-x.y.z.apk` | Android | Android 11 以上 |
 
 ## 功能
@@ -101,11 +105,12 @@ scripts/         產生圖示的腳本
 
 ## 移除
 
-Windows 版不需要安裝，刪除時：
+**安裝版**：在 Windows「設定 → 應用程式」找到「鬧鐘」解除安裝。會移除程式、捷徑、開機啟動與備援排程，並詢問要不要一起刪除鬧鐘資料。
 
-1. 在設定裡關掉「開機自動啟動」（會移除登錄檔 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 裡的項目），然後從系統匣結束鬧鐘
-2. 刪除 `Clock.exe`
-3. 刪除資料夾 `%APPDATA%\ClockAlarm` 和 `%LOCALAPPDATA%\ClockAlarm`
+**便攜版**：
+
+1. 在設定裡關掉「開機自動啟動」，然後從系統匣結束鬧鐘（會一併移除工作排程器裡的「鬧鐘 備援啟動」）
+2. 刪除 exe 和旁邊的「鬧鐘資料」資料夾
 
 Android 版直接解除安裝即可。
 
@@ -141,6 +146,11 @@ This program will not transfer any information to other networked systems unless
 [MIT License](LICENSE)
 
 ## 版本紀錄
+
+### 1.2.0-beta.8（預覽版）
+
+- 電腦版分成安裝版（Clock-Setup）與便攜版（Clock-Portable）：安裝版裝到 %LOCALAPPDATA%\Programs\鬧鐘，有開始功能表／桌面捷徑，可從 Windows 設定解除安裝；便攜版資料放在 exe 旁邊的「鬧鐘資料」
+- 設定頁的版本號標示安裝版或便攜版
 
 ### 1.2.0-beta.7（預覽版）
 

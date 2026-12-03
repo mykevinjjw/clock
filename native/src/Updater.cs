@@ -71,7 +71,9 @@ namespace Clock
                 string exe = null;
                 if (r.Assets != null)
                     foreach (var a in r.Assets)
-                        if (a.Name != null && a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = a.Url;
+                        // 安裝版、便攜版是同一個程式（依檔名決定行為），下載哪個都一樣；優先選不是 Setup 的
+                        if (a.Name != null && a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                            && (exe == null || a.Name.IndexOf("setup", StringComparison.OrdinalIgnoreCase) < 0)) exe = a.Url;
                 if (exe == null || Compare(v, Current) <= 0) continue;
                 if (best == null || Compare(v, best.Version) > 0)
                     best = new Release { Version = v, Notes = r.Body ?? "", ExeUrl = exe, Html = r.Html, Pre = r.Pre };

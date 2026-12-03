@@ -16,7 +16,7 @@ using System.Windows.Threading;
 [assembly: AssemblyDescription("Windows 桌面鬧鐘")]
 [assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0-beta.7")]
+[assembly: AssemblyInformationalVersion("1.2.0-beta.8")]
 
 namespace Clock
 {
@@ -56,7 +56,10 @@ namespace Clock
             }
             if (!NetCheck.Ensure(Array.IndexOf(args, "--force-netcheck") >= 0)) return 0;
             Store.Init();
-            string id = "ClockAlarmApp" + (Store.IsTestProfile ? "." + Store.Dir.GetHashCode().ToString("X") : "");
+            bool quiet = Array.IndexOf(args, "--quiet") >= 0;
+            if (Install.IsSetup) return Install.RunSetup(quiet);              // 安裝版的安裝程式（檔名含 Setup）
+            if (Array.IndexOf(args, "--uninstall") >= 0) return Install.RunUninstall(quiet);
+            string id ="ClockAlarmApp" + (Store.IsTestProfile ? "." + Store.Dir.GetHashCode().ToString("X") : "");
             bool created;
             var mutex = new Mutex(true, @"Local\" + id + ".Instance", out created);
             var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\" + id + ".Show");
@@ -83,6 +86,8 @@ namespace Clock
             app.Resources = (ResourceDictionary)Ui.Load("Styles.xaml");
 
             int shotsIdx = Array.IndexOf(args, "--shots");
+            // 測試工具：不要動到開機啟動捷徑和備援排程
+            if (shotsIdx >= 0 || Array.IndexOf(args, "--selftest") >= 0) Store.IsTestProfile = true;
             if (shotsIdx >= 0)
             {
                 AlarmSound.Muted = true;
@@ -111,7 +116,13 @@ namespace Clock
             });
             t.IsBackground = true;
             t.Start();
+            // 安裝／解除安裝時請正在跑的這份結束
+            var quitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\" + id + ".Quit");
+            var tq = new Thread(() => { quitEvent.WaitOne(); app.Dispatcher.BeginInvoke(new Action(ctl.Quit)); });
+            tq.IsBackground = true;
+            tq.Start();
             app.Run();
+            GC.KeepAlive(quitEvent);
             GC.KeepAlive(mutex);
             return 0;
         }

@@ -88,14 +88,17 @@ namespace Clock
     public static class Store
     {
         public static string Dir, LocalDir, MusicDir;
-        public static bool IsTestProfile;
+        public static bool IsTestProfile, IsPortable;
 
         public static void Init()
         {
             var prof = Environment.GetEnvironmentVariable("CLOCK_PROFILE");
             IsTestProfile = !string.IsNullOrEmpty(prof);
-            Dir = IsTestProfile ? prof : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClockAlarm");
-            LocalDir = IsTestProfile ? Path.Combine(prof, "cache") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClockAlarm");
+            string portable = IsTestProfile || Install.IsSetup ? null : Install.PortableDir; // 便攜版：資料放在 exe 旁邊
+            IsPortable = portable != null;
+            if (IsPortable) prof = portable;
+            Dir = prof != null && prof.Length > 0 ? prof : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClockAlarm");
+            LocalDir = prof != null && prof.Length > 0 ? Path.Combine(prof, "cache") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClockAlarm");
             MusicDir = Path.Combine(Dir, "music");
             Directory.CreateDirectory(Dir);
             Directory.CreateDirectory(LocalDir);
