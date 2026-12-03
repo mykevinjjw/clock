@@ -16,7 +16,7 @@ using System.Windows.Threading;
 [assembly: AssemblyDescription("Windows 桌面鬧鐘")]
 [assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0-beta.6")]
+[assembly: AssemblyInformationalVersion("1.2.0-beta.7")]
 
 namespace Clock
 {
@@ -68,7 +68,12 @@ namespace Clock
             if (!created)
             {
                 // 已經在執行：叫原本的視窗出來（開機啟動或備援排程帶 --hidden 時不打擾）
-                if (Array.IndexOf(args, "--hidden") < 0) showEvent.Set();
+                if (Array.IndexOf(args, "--hidden") < 0)
+                {
+                    // 使用者剛開啟這一份，有前景權限：先讓給已經在跑的那份，它的視窗才能跳到最前面
+                    try { AllowSetForegroundWindow(-1); } catch { }
+                    showEvent.Set();
+                }
                 return 0;
             }
 
@@ -110,6 +115,8 @@ namespace Clock
             GC.KeepAlive(mutex);
             return 0;
         }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processId);
 
         public static void Log(Exception e)
         {

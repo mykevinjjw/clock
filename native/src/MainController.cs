@@ -216,7 +216,11 @@ namespace Clock
         {
             Win.Show();
             if (Win.WindowState == WindowState.Minimized) Win.WindowState = WindowState.Normal;
+            // 從背景叫出來時 Windows 常不給前景：先暫時置頂把它拉到最上層，再取消置頂
+            Win.Topmost = true;
             Win.Activate();
+            Win.Topmost = false;
+            Win.Focus();
         }
 
         /// <summary>主視窗開著就顯示小提示，否則用系統匣通知</summary>
