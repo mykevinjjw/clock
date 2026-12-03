@@ -13,7 +13,6 @@
 | `Clock-x.y.z.apk` | Android | Android 11 以上 |
 
 Windows 版需要 Windows 10 / 11 與 .NET Framework 4.8（缺少時會自動下載安裝）。便攜版的判斷：檔名含 `Portable`，或 exe 旁邊有「鬧鐘資料」資料夾。安裝程式由 [installer/clock.iss](installer/clock.iss) 建置。
-| `Clock-x.y.z.apk` | Android | Android 11 以上 |
 
 ## 功能
 
@@ -146,6 +145,18 @@ This program will not transfer any information to other networked systems unless
 [MIT License](LICENSE)
 
 ## 版本紀錄
+
+### 1.2.0
+
+整合 1.2.0-beta.1 ～ beta.9 的改動：
+
+- 新增自動更新：同意後每天從 GitHub 檢查新版，有新版先詢問再下載安裝；設定裡可手動「檢查更新」、選擇接收 beta 版
+- 選時間可以滑動：電腦版在數字上按住上下拖曳；手機版預設改成滾輪（可切回錶盤）
+- 電腦版分成安裝版（Inno Setup 安裝精靈，可從 Windows 設定解除安裝）與便攜版（資料放在 exe 旁邊的「鬧鐘資料」）
+- 電腦版：新增備援排程，程式被關掉或當掉時，Windows 工作排程器會在鬧鐘前 2 分鐘把程式叫起來（可喚醒睡眠中的電腦）
+- 電腦版：開機自動啟動改用「啟動」資料夾捷徑；再開一次程式時視窗會跳到最前面
+- 手機版：接著耳機選「耳機和喇叭都響」時兩邊都會響；修正滾輪選時間存檔後分鐘變成 00；修正對話框沒有底色
+- 手機版：更新改用瀏覽器下載 APK，不再要求「安裝應用程式」權限
 
 ### 1.2.0-beta.9（預覽版）
 
