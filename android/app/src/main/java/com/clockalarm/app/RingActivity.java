@@ -40,6 +40,8 @@ public class RingActivity extends Activity {
         setShowWhenLocked(true);
         setTurnScreenOn(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // 音量鍵：接耳機時調耳機（媒體音量），否則調鬧鐘音量
+        setVolumeControlStream(AlarmPlayer.usesHeadphone(this) ? android.media.AudioManager.STREAM_MUSIC : android.media.AudioManager.STREAM_ALARM);
 
         FrameLayout root = new FrameLayout(this);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,

@@ -14,9 +14,9 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Clock")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 kevinjj. MIT License.")]
 [assembly: AssemblyDescription("Windows 桌面鬧鐘")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
+[assembly: AssemblyInformationalVersion("1.2.1-beta.1")]
 
 namespace Clock
 {

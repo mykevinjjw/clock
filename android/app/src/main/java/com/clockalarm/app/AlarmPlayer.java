@@ -55,15 +55,23 @@ public final class AlarmPlayer {
         } catch (Exception e) { p.release(); throw e; }
     }
 
-    /** 媒體音量至少跟鬧鐘音量一樣大（比例），停下來再還原 */
+    /** 耳機走媒體音量：照使用者自己的耳機音量，只有太小（低於 30%）時才拉到 30%，免得聽不到；停下來再還原 */
     private void raiseMusic(AudioManager am) {
-        int alarmMax = am.getStreamMaxVolume(AudioManager.STREAM_ALARM), musicMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        int want = Math.round((float) am.getStreamVolume(AudioManager.STREAM_ALARM) / Math.max(1, alarmMax) * musicMax);
+        int musicMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        int want = Math.max(1, Math.round(musicMax * 0.3f));
         int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (want > cur) {
             if (prevMusicVol < 0) prevMusicVol = cur;
             try { am.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0); } catch (Exception ignored) {}
         }
+    }
+
+    /** 現在響鈴會不會從耳機出來（耳機走媒體音量，音量鍵要調媒體音量） */
+    public static boolean usesHeadphone(Context c) {
+        if (headphoneMode(c) == 2) return false;
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) if (isHeadphone(d)) return true;
+        return false;
     }
 
     public void start(String soundId, double volume, boolean fadeIn) {

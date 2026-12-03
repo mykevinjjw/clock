@@ -146,6 +146,11 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.1-beta.1（預覽版）
+
+- 手機版：接著耳機時，耳機不再被拉到跟鬧鐘音量一樣大，改成照你自己的耳機（媒體）音量響；只有耳機音量低於 30% 才會拉到 30%，免得聽不到
+- 手機版：響鈴時按音量鍵，接耳機會調耳機音量，沒接耳機調鬧鐘音量
+
 ### 1.2.0
 
 整合 1.2.0-beta.1 ～ beta.9 的改動：
