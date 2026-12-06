@@ -600,7 +600,7 @@ public class MainActivity extends Activity {
         for (Alarm a : r.alarms) if (!SysClock.exists(mine, a) && !SysClock.exists(fresh, a)) fresh.add(a);
         if (fresh.isEmpty()) {
             String msg = r.alarms.isEmpty()
-                ? "讀不到內建時鐘的鬧鐘。\n\n這支手機的時鐘 App 不開放讓其他 App 讀取，而且內建時鐘目前沒有開啟中的鬧鐘。"
+                ? "讀不到內建時鐘的鬧鐘。\n\n這支手機的時鐘 App 不開放讓其他 App 讀取（三星時鐘只讓系統 App 讀），只能在這裡手動新增。"
                 : "內建時鐘的鬧鐘這裡都已經有了。";
             if (!r.fullList && !r.alarms.isEmpty()) msg += "\n\n（這支手機只讓其他 App 看到「下一個要響的鬧鐘」）";
             new AlertDialog.Builder(this, R.style.DialogTheme).setMessage(msg).setPositiveButton("知道了", null)

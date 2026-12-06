@@ -87,7 +87,10 @@ public final class SysClock {
         PendingIntent show = info == null ? null : info.getShowIntent();
         diag.append("next=").append(info == null ? "null" : new java.util.Date(info.getTriggerTime()) + " by " + (show == null ? "?" : show.getCreatorPackage())).append('\n');
         if (info == null) return null;
-        if (show != null && c.getPackageName().equals(show.getCreatorPackage())) return null; // 是自己設的
+        String pkg = show == null ? null : show.getCreatorPackage();
+        if (c.getPackageName().equals(pkg)) return null; // 是自己設的
+        // 只收時鐘 App 設的（例如三星「模式與例行程序」也會登記下一個鬧鐘，那不是使用者的鬧鐘）
+        if (pkg != null && !pkg.toLowerCase(java.util.Locale.ROOT).contains("clock")) { diag.append("  skip: not a clock app\n"); return null; }
         Calendar k = Calendar.getInstance();
         k.setTimeInMillis(info.getTriggerTime());
         Alarm a = Alarm.createNew();

@@ -146,6 +146,10 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.1-beta.2（預覽版）
+
+- 手機版：從內建時鐘匯入時，不再把三星「模式與例行程序」之類其他 App 登記的時間誤當成鬧鐘；三星時鐘只讓系統 App 讀取鬧鐘，讀不到時會直接說明
+
 ### 1.2.1-beta.1（預覽版）
 
 - 手機版：接著耳機時，耳機不再被拉到跟鬧鐘音量一樣大，改成照你自己的耳機（媒體）音量響；只有耳機音量低於 30% 才會拉到 30%，免得聽不到
