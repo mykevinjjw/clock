@@ -1012,8 +1012,12 @@ public class MainActivity extends Activity {
         mid.setGravity(Gravity.CENTER);
         txtRemain = Ui.light(this, "", 50, Ui.TEXT);
         txtEnd = Ui.text(this, "", 13, Ui.MUTED);
-        mid.addView(txtRemain);
-        mid.addView(txtEnd);
+        // 文字置中（直向 LinearLayout 的子項預設占滿寬度，不設 gravity 會靠左跑出圓圈）
+        txtRemain.setGravity(Gravity.CENTER);
+        txtRemain.setFontFeatureSettings("tnum");
+        txtEnd.setGravity(Gravity.CENTER);
+        mid.addView(txtRemain, Ui.lp(Ui.WRAP, Ui.WRAP));
+        mid.addView(txtEnd, Ui.lp(Ui.WRAP, Ui.WRAP));
         ring.addView(mid, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         timerRun.addView(ring, Ui.lp(Ui.dp(this, 270), Ui.dp(this, 270)));
         LinearLayout btns = Ui.row(this);
@@ -1103,7 +1107,8 @@ public class MainActivity extends Activity {
         btnSwRight = Ui.button(this, "開始", 0, v -> swRight());
         btns.addView(btnSwLeft, Ui.margins(this, Ui.lp(Ui.dp(this, 130), Ui.WRAP), 0, 0, 10, 0));
         btns.addView(btnSwRight, Ui.margins(this, Ui.lp(Ui.dp(this, 130), Ui.WRAP), 10, 0, 0, 0));
-        col.addView(btns);
+        btns.setGravity(Gravity.CENTER);
+        col.addView(btns, Ui.lp(Ui.MATCH, Ui.WRAP));
         ScrollView sv = new ScrollView(this);
         swLaps = Ui.col(this);
         sv.addView(swLaps);

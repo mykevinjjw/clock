@@ -146,6 +146,11 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.1-beta.3（預覽版）
+
+- 手機版：計時器倒數的數字和結束時間改成在圓圈正中間（原本靠左、壓到圓圈）
+- 手機版：碼錶的「計圈／開始」按鈕改成置中（原本靠左貼邊）
+
 ### 1.2.1-beta.2（預覽版）
 
 - 手機版：從內建時鐘匯入時，不再把三星「模式與例行程序」之類其他 App 登記的時間誤當成鬧鐘；三星時鐘只讓系統 App 讀取鬧鐘，讀不到時會直接說明
