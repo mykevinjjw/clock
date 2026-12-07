@@ -65,10 +65,10 @@ public final class AlarmPlayer {
         } catch (Exception e) { p.release(); throw e; }
     }
 
-    /** 耳機走媒體音量：照使用者自己的耳機音量，只有太小（低於 30%）時才拉到 30%，免得聽不到；停下來再還原 */
+    /** 耳機走媒體音量：照使用者自己的耳機音量，只有太小（低於 50%）時才拉到 50%，免得聽不到；停下來再還原 */
     private void raiseMusic(AudioManager am) {
         int musicMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        int want = Math.max(1, Math.round(musicMax * 0.3f));
+        int want = Math.max(1, Math.round(musicMax * 0.5f));
         int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (want > cur) {
             if (prevMusicVol < 0) prevMusicVol = cur;

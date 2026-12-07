@@ -41,6 +41,29 @@ public class RingService extends Service {
 
     /** 響鈴畫面按音量鍵 */
     void nudgeVolume(boolean up) { if (player != null) player.nudge(up); }
+
+    /** 響鈴中任何音量被調（音量鍵、音量條）就跟著調鈴聲本身：響鈴畫面沒在前面、或藍牙耳機的系統音量沒作用時也有效 */
+    private android.content.BroadcastReceiver volWatch;
+
+    private void watchVolume() {
+        if (volWatch != null) return;
+        volWatch = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                int v = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1), pv = i.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1);
+                if (v < 0 || pv < 0 || v == pv) return;
+                nudgeVolume(v > pv);
+            }
+        };
+        try {
+            registerReceiver(volWatch, new android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"), Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_EXPORTED : 0);
+        } catch (Exception e) { volWatch = null; }
+    }
+
+    private void unwatchVolume() {
+        if (volWatch == null) return;
+        try { unregisterReceiver(volWatch); } catch (Exception ignored) {}
+        volWatch = null;
+    }
     private Vibrator vib;
     private PowerManager.WakeLock wake;
     private int prevAlarmVol = -1;
@@ -94,6 +117,7 @@ public class RingService extends Service {
         player = new AlarmPlayer(this);
         if (isTimer) player.start(Store.timerSound(this), 0.7, false);
         else player.start(alarm.sound, alarm.volume, alarm.fadeIn);
+        watchVolume();
 
         if (Store.vibrate(this)) {
             vib = (Vibrator) getSystemService(VIBRATOR_SERVICE);
@@ -225,6 +249,7 @@ public class RingService extends Service {
     void finishRinging() {
         h.removeCallbacks(watch);
         endLan();
+        unwatchVolume();
         if (player != null) player.stop();
         if (vib != null) vib.cancel();
         RingActivity ra = RingActivity.current;
@@ -254,6 +279,7 @@ public class RingService extends Service {
         if (current == this) {
             h.removeCallbacks(watch);
             endLan();
+            unwatchVolume();
             if (player != null) player.stop();
             if (vib != null) vib.cancel();
             if (wake != null && wake.isHeld()) wake.release();

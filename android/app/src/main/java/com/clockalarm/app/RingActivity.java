@@ -134,13 +134,17 @@ public class RingActivity extends Activity {
     public boolean onKeyDown(int code, android.view.KeyEvent e) {
         if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
             boolean up = code == android.view.KeyEvent.KEYCODE_VOLUME_UP;
-            RingService s = RingService.current;
-            if (s != null) s.nudgeVolume(up);
+            // 調系統音量（RingService 收到音量變化會跟著調鈴聲）；系統音量已經到頭沒變時，直接調鈴聲
+            boolean changed = false;
             try {
                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-                am.adjustStreamVolume(getVolumeControlStream(), up ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER,
+                int st = getVolumeControlStream(), before = am.getStreamVolume(st);
+                am.adjustStreamVolume(st, up ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER,
                     android.media.AudioManager.FLAG_SHOW_UI);
+                changed = am.getStreamVolume(st) != before;
             } catch (Exception ignored) {}
+            RingService s = RingService.current;
+            if (!changed && s != null) s.nudgeVolume(up);
             return true;
         }
         return super.onKeyDown(code, e);
