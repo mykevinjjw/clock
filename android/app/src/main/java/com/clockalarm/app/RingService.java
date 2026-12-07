@@ -38,6 +38,9 @@ public class RingService extends Service {
     String label;
     long started;
     private AlarmPlayer player;
+
+    /** 響鈴畫面按音量鍵 */
+    void nudgeVolume(boolean up) { if (player != null) player.nudge(up); }
     private Vibrator vib;
     private PowerManager.WakeLock wake;
     private int prevAlarmVol = -1;

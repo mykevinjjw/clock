@@ -146,6 +146,10 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.1-beta.4（預覽版）
+
+- 手機版：響鈴畫面按音量鍵，App 直接調這次鈴聲的大小（藍牙耳機的系統音量有時調不動）；按一下會停掉溫和喚醒的漸強
+
 ### 1.2.1-beta.3（預覽版）
 
 - 手機版：計時器倒數的數字和結束時間改成在圓圈正中間（原本靠左、壓到圓圈）

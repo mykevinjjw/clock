@@ -19,6 +19,16 @@ public final class AlarmPlayer {
     private Runnable fade;
     public Runnable onStopped;
     private int prevMusicVol = -1;
+    private float gain;   // 目前這次播放的音量（0~1，播放器本身的音量，不是系統音量）
+
+    /** 音量鍵：每按一下約 ±2 dB，並停止溫和喚醒的漸強 */
+    public void nudge(boolean up) {
+        if (mp == null) return;
+        if (fade != null) { h.removeCallbacks(fade); fade = null; }
+        gain = Math.max(0.01f, Math.min(1f, up ? Math.max(gain, 0.01f) * 1.26f : gain * 0.79f));
+        try { mp.setVolume(gain, gain); } catch (Exception ignored) {}
+        if (mp2 != null) try { mp2.setVolume(gain, gain); } catch (Exception ignored) {}
+    }
 
     /** 有接耳機時鈴聲從哪裡出來：0 耳機和喇叭都響、1 只從耳機、2 只從喇叭 */
     public static int headphoneMode(Context c) { return Store.prefs(c).getInt("headphoneMode", 0); }
@@ -103,6 +113,7 @@ public final class AlarmPlayer {
         mp = p; mp2 = p2;
         final MediaPlayer q = p2;
         float v0 = fadeIn ? 0.003f : target;
+        gain = v0;
         p.setVolume(v0, v0);
         if (q != null) q.setVolume(v0, v0);
         p.start();
@@ -114,6 +125,7 @@ public final class AlarmPlayer {
                     if (mp != p) return;
                     double k = (SystemClock.elapsedRealtime() - t0) / 30000.0;
                     float v = (float) (0.003 + (target - 0.003) * Math.min(1, k));
+                    gain = v;
                     p.setVolume(v, v);
                     if (q != null && mp2 == q) q.setVolume(v, v);
                     if (k < 1) h.postDelayed(this, 250);

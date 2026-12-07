@@ -129,6 +129,23 @@ public class RingActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() { /* 不能用返回鍵關掉鬧鐘 */ }
 
+    /** 音量鍵：直接調這次響鈴的音量（藍牙耳機的系統音量有時調不動，所以 App 自己也調） */
+    @Override
+    public boolean onKeyDown(int code, android.view.KeyEvent e) {
+        if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+            boolean up = code == android.view.KeyEvent.KEYCODE_VOLUME_UP;
+            RingService s = RingService.current;
+            if (s != null) s.nudgeVolume(up);
+            try {
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                am.adjustStreamVolume(getVolumeControlStream(), up ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER,
+                    android.media.AudioManager.FLAG_SHOW_UI);
+            } catch (Exception ignored) {}
+            return true;
+        }
+        return super.onKeyDown(code, e);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
