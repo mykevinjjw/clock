@@ -20,14 +20,19 @@ public final class AlarmPlayer {
     public Runnable onStopped;
     private int prevMusicVol = -1;
     private float gain;   // 目前這次播放的音量（0~1，播放器本身的音量，不是系統音量）
+    private float pScale = 1, qScale = 1; // 走媒體聲道（耳機）的播放器：大小已經由媒體音量決定，播放器本身開到最大
+
+    private void apply() {
+        try { if (mp != null) mp.setVolume(Math.min(1f, gain * pScale), Math.min(1f, gain * pScale)); } catch (Exception ignored) {}
+        try { if (mp2 != null) mp2.setVolume(Math.min(1f, gain * qScale), Math.min(1f, gain * qScale)); } catch (Exception ignored) {}
+    }
 
     /** 音量鍵：每按一下約 ±2 dB，並停止溫和喚醒的漸強 */
     public void nudge(boolean up) {
         if (mp == null) return;
         if (fade != null) { h.removeCallbacks(fade); fade = null; }
         gain = Math.max(0.01f, Math.min(1f, up ? Math.max(gain, 0.01f) * 1.26f : gain * 0.79f));
-        try { mp.setVolume(gain, gain); } catch (Exception ignored) {}
-        if (mp2 != null) try { mp2.setVolume(gain, gain); } catch (Exception ignored) {}
+        apply();
     }
 
     /** 有接耳機時鈴聲從哪裡出來：0 耳機和喇叭都響、1 只從耳機、2 只從喇叭 */
@@ -65,12 +70,12 @@ public final class AlarmPlayer {
         } catch (Exception e) { p.release(); throw e; }
     }
 
-    /** 耳機走媒體音量：照使用者自己的耳機音量，只有太小（低於 50%）時才拉到 50%，免得聽不到；停下來再還原 */
-    private void raiseMusic(AudioManager am) {
+    /** 耳機走媒體音量：響鈴時把媒體音量設成這個鬧鐘的音量（滑桿拉到最大 = 媒體音量最大），停下來再還原 */
+    private void raiseMusic(AudioManager am, double volume) {
         int musicMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        int want = Math.max(1, Math.round(musicMax * 0.5f));
+        int want = Math.max(1, (int) Math.round(musicMax * Math.max(0, Math.min(1, volume))));
         int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-        if (want > cur) {
+        if (want != cur) {
             if (prevMusicVol < 0) prevMusicVol = cur;
             try { am.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0); } catch (Exception ignored) {}
         }
@@ -87,7 +92,7 @@ public final class AlarmPlayer {
     public void start(String soundId, double volume, boolean fadeIn) {
         stop();
         File f = Store.soundFile(ctx, soundId);
-        float target = (float) Math.max(0, Math.min(1, volume * volume)); // 依聽感換算
+        float target = (float) Math.max(0.001, Math.min(1, volume * volume)); // 依聽感換算
         // 有接耳機時：0 兩邊都響 → 喇叭一個（鬧鐘聲道）、耳機一個（媒體聲道），不靠系統分配
         //            1 只從耳機 → 媒體聲道指定耳機；2 只從喇叭 → 鬧鐘聲道指定內建喇叭
         AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
@@ -100,11 +105,11 @@ public final class AlarmPlayer {
         MediaPlayer p, p2 = null;
         try {
             if (phone == null) p = make(f, false, null);
-            else if (mode == 1) { p = make(f, true, phone); raiseMusic(am); }
+            else if (mode == 1) { p = make(f, true, phone); raiseMusic(am, volume); }
             else if (mode == 2) p = make(f, false, speaker);
             else {
                 p = make(f, false, speaker);
-                try { p2 = make(f, true, phone); raiseMusic(am); } catch (Exception e) { p2 = null; }
+                try { p2 = make(f, true, phone); raiseMusic(am, volume); } catch (Exception e) { p2 = null; }
             }
         } catch (Exception e) {
             if (soundId != null && !soundId.startsWith("tone:classic")) { start("tone:classic", volume, fadeIn); }
@@ -112,10 +117,10 @@ public final class AlarmPlayer {
         }
         mp = p; mp2 = p2;
         final MediaPlayer q = p2;
-        float v0 = fadeIn ? 0.003f : target;
-        gain = v0;
-        p.setVolume(v0, v0);
-        if (q != null) q.setVolume(v0, v0);
+        pScale = phone != null && mode == 1 ? 1 / target : 1;
+        qScale = 1 / target;
+        gain = fadeIn ? 0.003f : target;
+        apply();
         p.start();
         if (q != null) q.start();
         if (fadeIn) {
@@ -126,8 +131,7 @@ public final class AlarmPlayer {
                     double k = (SystemClock.elapsedRealtime() - t0) / 30000.0;
                     float v = (float) (0.003 + (target - 0.003) * Math.min(1, k));
                     gain = v;
-                    p.setVolume(v, v);
-                    if (q != null && mp2 == q) q.setVolume(v, v);
+                    apply();
                     if (k < 1) h.postDelayed(this, 250);
                 }
             };

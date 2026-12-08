@@ -47,9 +47,11 @@ public class RingService extends Service {
 
     private void watchVolume() {
         if (volWatch != null) return;
+        final long from = android.os.SystemClock.elapsedRealtime() + 1500; // 開始響時 App 自己設的媒體音量也會發通知，略過
         volWatch = new android.content.BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 int v = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1), pv = i.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1);
+                if (android.os.SystemClock.elapsedRealtime() < from) return;
                 if (v < 0 || pv < 0 || v == pv) return;
                 nudgeVolume(v > pv);
             }
