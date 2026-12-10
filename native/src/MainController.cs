@@ -118,6 +118,7 @@ namespace Clock
             swBeta.IsChecked = S.BetaUpdates;
             swBeta.Click += (s, e) => { S.BetaUpdates = swBeta.IsChecked == true; S.SkipVersion = null; SaveSettings(); };
             btnUpdate.Click += (s, e) => CheckUpdate(true);
+            ((Button)Win.FindName("btnAbout")).Click += (s, e) => About.Show(Win, Updater.Current);
             if (Store.IsTestProfile) return;
             // 開啟 20 秒後檢查一次，之後每 12 小時
             updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };

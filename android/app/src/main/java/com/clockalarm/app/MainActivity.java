@@ -638,6 +638,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    void showAbout() {
+        TextView t = new TextView(this);
+        t.setText(About.text(Updater.current(this)));
+        t.setTextIsSelectable(true);
+        t.setTextSize(13);
+        t.setTextColor(Ui.TEXT);
+        int pad = Ui.dp(this, 22);
+        t.setPadding(pad, Ui.dp(this, 8), pad, 0);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(t);
+        new AlertDialog.Builder(this, R.style.DialogTheme)
+            .setTitle("關於")
+            .setView(sv)
+            .setPositiveButton("關閉", null)
+            .setNeutralButton("開啟原始碼網頁", (d, w) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(About.SOURCE))); } catch (Exception e) { toast("沒有可以開啟網頁的 App"); }
+            })
+            .show();
+    }
+
     void copyDiag(SysClock.Result r) {
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         cm.setPrimaryClip(android.content.ClipData.newPlainText("clock-import", r.diag.toString()));
@@ -793,6 +813,8 @@ public class MainActivity extends Activity {
         updateChip = Ui.chip(this, "檢查更新", false, v -> checkUpdate(true));
         updateRow = settingRow("版本 " + Updater.current(this), "", updateChip, Ui.WRAP);
         card.addView(updateRow);
+        card.addView(Ui.sep(this));
+        card.addView(settingRow("關於", "授權聲明、原始碼、使用的套件", Ui.chip(this, "查看", false, v -> showAbout()), Ui.WRAP));
         card.addView(Ui.sep(this));
 
         LinearLayout sw = Ui.row(this);

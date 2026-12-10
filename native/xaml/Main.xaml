@@ -141,6 +141,14 @@
               </DockPanel>
               <Border Style="{StaticResource Sep}"/>
               <DockPanel Margin="0,12">
+                <Button x:Name="btnAbout" Style="{StaticResource SmallGhost}" Content="查看" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                <StackPanel>
+                  <TextBlock Text="關於"/>
+                  <TextBlock Text="授權聲明、原始碼、使用的套件" Style="{StaticResource Desc}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Sep}"/>
+              <DockPanel Margin="0,12">
                 <StackPanel x:Name="swatches" Orientation="Horizontal" DockPanel.Dock="Right"/>
                 <TextBlock Text="主題顏色" VerticalAlignment="Center"/>
               </DockPanel>

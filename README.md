@@ -146,6 +146,10 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.1-beta.8（預覽版）
+
+- 設定裡新增「關於」（電腦與手機）：MIT 授權聲明全文、原始碼位置與建置方式、使用的套件（沒有第三方函式庫；安裝精靈使用 Inno Setup）、網路與資料說明
+
 ### 1.2.1-beta.7（預覽版）
 
 - 手機版：更新改在 App 裡下載，安裝前檢查來源（只接受 GitHub）、檔案大小與 SHA-256、套件名稱與版本，以及簽章必須跟目前的 App 相同，再交給系統安裝程式確認。需要允許「安裝不明應用程式」；不想開可以改用瀏覽器下載
