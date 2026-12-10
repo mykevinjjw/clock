@@ -129,7 +129,7 @@ namespace Clock
                     // 第一次：先徵求同意（沒同意就不連網）；視窗沒開或正在響就晚點再問
                     if (!Win.IsVisible || Ringer.Active) { updateTimer.Interval = TimeSpan.FromMinutes(1); return; }
                     S.UpdateAsked = true;
-                    S.NoAutoUpdate = MessageBox.Show(Win, "要讓鬧鐘自動檢查新版嗎？\n\n每天連到 GitHub 查一次有沒有新版本，有的話會先問你要不要更新。只會送出一般的網路請求，不包含你的鬧鐘或任何個人資料。之後可以在設定裡關掉。", "鬧鐘 - 更新", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes;
+                    S.NoAutoUpdate = MessageBox.Show(Win, "要讓鬧鐘自動檢查新版嗎？\n\n每天連到 GitHub 查一次有沒有新版本，有的話會自動下載並更新（鬧鐘響的時候不會更新）。只會送出一般的網路請求，不包含你的鬧鐘或任何個人資料。之後可以在設定裡關掉。", "鬧鐘 - 更新", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes;
                     swAutoUpdate.IsChecked = !S.NoAutoUpdate;
                     SaveSettings();
                 }
@@ -158,29 +158,16 @@ namespace Clock
                     if (err != null) { if (manual) txtUpdate.Text = "連不上 GitHub，稍後再試"; return; }
                     if (r == null) { txtUpdate.Text = manual ? "已經是最新版" : ""; return; }
                     txtUpdate.Text = "有新版 " + r.Version;
-                    if (!manual && (S.SkipVersion == r.Version || Ringer.Active)) return;
-                    if (!manual && !Win.IsVisible) { pendingUpdate = r; if (tray != null) tray.ShowBalloonTip(5000, "鬧鐘有新版 " + r.Version, "點這裡更新", WF.ToolTipIcon.Info); return; }
-                    AskUpdate(r);
+                    if (Ringer.Active) return; // 鬧鐘響的時候不更新，下次檢查再更新
+                    InstallUpdate(r, manual);
                 }));
             });
             th.IsBackground = true;
             th.Start();
         }
 
-        Updater.Release pendingUpdate;
-
-        void AskUpdate(Updater.Release r)
-        {
-            ShowMain();
-            string notes = (r.Notes ?? "").Replace("\r", "");
-            if (notes.Length > 700) notes = notes.Substring(0, 700) + "…";
-            var res = MessageBox.Show(Win, "有新版 " + r.Version + (r.Pre ? "（beta）" : "") + "，目前是 " + Updater.Current + "。\n\n" + notes + "\n\n要現在更新嗎？更新完會自動重新開啟。",
-                "鬧鐘 - 更新", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (res != MessageBoxResult.Yes) { S.SkipVersion = r.Version; SaveSettings(); return; }
-            InstallUpdate(r);
-        }
-
-        void InstallUpdate(Updater.Release r)
+        /// <summary>直接下載並更新（不詢問）；更新完自動重新開啟</summary>
+        void InstallUpdate(Updater.Release r, bool manual)
         {
             updating = true;
             btnUpdate.IsEnabled = false;
@@ -195,8 +182,8 @@ namespace Clock
                     btnUpdate.IsEnabled = true;
                     if (err != null)
                     {
-                        txtUpdate.Text = "更新失敗";
-                        if (MessageBox.Show(Win, "自動更新失敗：" + err.Message + "\n\n要開啟下載頁面手動下載嗎？", "鬧鐘 - 更新", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                        txtUpdate.Text = "更新失敗，下次會再試";
+                        if (manual && MessageBox.Show(Win, "自動更新失敗：" + err.Message + "\n\n要開啟下載頁面手動下載嗎？", "鬧鐘 - 更新", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                             try { System.Diagnostics.Process.Start(r.Html ?? Updater.Page); } catch { }
                         return;
                     }
@@ -256,7 +243,6 @@ namespace Clock
             tray = new WF.NotifyIcon();
             using (var s = Ui.Resource("icon.ico")) tray.Icon = new System.Drawing.Icon(s, WF.SystemInformation.SmallIconSize);
             tray.Text = "鬧鐘";
-            tray.BalloonTipClicked += (s2, e2) => { if (pendingUpdate != null) { var r = pendingUpdate; pendingUpdate = null; AskUpdate(r); } };
             var menu = new WF.ContextMenuStrip();
             menu.Items.Add("開啟鬧鐘", null, (s, e) => ShowMain());
             menu.Items.Add(new WF.ToolStripSeparator());

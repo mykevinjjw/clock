@@ -533,7 +533,7 @@ public class MainActivity extends Activity {
             // 第一次：先徵求同意（沒同意就不連網）
             p.edit().putBoolean("updateAsked", true).apply();
             new AlertDialog.Builder(this, R.style.DialogTheme)
-                .setMessage("要讓鬧鐘自動檢查新版嗎？\n\n每天連到 GitHub 查一次有沒有新版本，有的話會先問你要不要更新。只會送出一般的網路請求，不包含你的鬧鐘或任何個人資料。之後可以在設定裡關掉。")
+                .setMessage("要讓鬧鐘自動檢查新版嗎？\n\n每天連到 GitHub 查一次有沒有新版本，有的話會自動下載並更新（鬧鐘響的時候不會更新）。只會送出一般的網路請求，不包含你的鬧鐘或任何個人資料。之後可以在設定裡關掉。")
                 .setPositiveButton("好", (d, w) -> { p.edit().putBoolean("noAutoUpdate", false).apply(); refreshUpdateSwitch(); autoCheckUpdate(); })
                 .setNegativeButton("不要", (d, w) -> { p.edit().putBoolean("noAutoUpdate", true).apply(); refreshUpdateSwitch(); })
                 .setCancelable(false)
@@ -562,21 +562,10 @@ public class MainActivity extends Activity {
                 if (ex != null) { if (manual) setUpdateStatus("連不上 GitHub，稍後再試"); return; }
                 if (rel == null) { setUpdateStatus(manual ? "已經是最新版" : ""); return; }
                 setUpdateStatus("有新版 " + rel.version);
-                if (!manual && rel.version.equals(Store.prefs(this).getString("skipVersion", ""))) return;
-                askUpdate(rel);
+                if (RingService.current != null) return; // 鬧鐘響的時候不更新
+                installUpdate(rel);
             });
         }).start();
-    }
-
-    void askUpdate(Updater.Release r) {
-        String notes = r.notes == null ? "" : r.notes.replace("\r", "");
-        if (notes.length() > 700) notes = notes.substring(0, 700) + "…";
-        new AlertDialog.Builder(this, R.style.DialogTheme)
-            .setTitle("有新版 " + r.version + (r.pre ? "（beta）" : ""))
-            .setMessage("目前是 " + Updater.current(this) + "。\n\n" + notes)
-            .setPositiveButton("更新", (d, w) -> installUpdate(r))
-            .setNegativeButton("以後再說", (d, w) -> Store.prefs(this).edit().putString("skipVersion", r.version).apply())
-            .show();
     }
 
     Updater.Release pendingInstall;
@@ -802,7 +791,7 @@ public class MainActivity extends Activity {
         refreshUpdateSwitch();
         tintSwitch(swUpd);
         swUpd.setOnCheckedChangeListener((v, on) -> Store.prefs(this).edit().putBoolean("noAutoUpdate", !on).putBoolean("updateAsked", true).apply());
-        card.addView(settingRow("自動檢查更新", "每天從 GitHub 檢查一次，有新版會詢問要不要更新", swUpd, Ui.WRAP));
+        card.addView(settingRow("自動檢查更新", "每天從 GitHub 檢查一次，有新版會自動下載並更新", swUpd, Ui.WRAP));
         card.addView(Ui.sep(this));
         Switch swBeta = new Switch(this);
         swBeta.setChecked(Store.prefs(this).getBoolean("betaUpdates", false));

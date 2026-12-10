@@ -146,6 +146,10 @@ This program will not transfer any information to other networked systems unless
 
 ## 版本紀錄
 
+### 1.2.1-beta.9（預覽版）
+
+- 更新不再詢問：檢查到新版就直接下載並更新（電腦版更新完自動重新開啟；鬧鐘響的時候不會更新）。手機版仍會由系統確認安裝
+
 ### 1.2.1-beta.8（預覽版）
 
 - 設定裡新增「關於」（電腦與手機）：MIT 授權聲明全文、原始碼位置與建置方式、使用的套件（沒有第三方函式庫；安裝精靈使用 Inno Setup）、網路與資料說明

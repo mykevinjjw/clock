@@ -120,7 +120,7 @@
                 <CheckBox x:Name="swAutoUpdate" Style="{StaticResource Switch}" DockPanel.Dock="Right" Margin="12,0,0,0"/>
                 <StackPanel>
                   <TextBlock Text="自動檢查更新"/>
-                  <TextBlock Text="每天從 GitHub 檢查一次，有新版會詢問要不要更新" Style="{StaticResource Desc}"/>
+                  <TextBlock Text="每天從 GitHub 檢查一次，有新版會自動下載並更新" Style="{StaticResource Desc}"/>
                 </StackPanel>
               </DockPanel>
               <Border Style="{StaticResource Sep}"/>
