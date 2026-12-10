@@ -139,7 +139,9 @@ public class MainActivity extends Activity {
         RingService.onChanged = () -> runOnUiThread(this::refreshAll);
         refreshAll();
         showCrash();
-        autoCheckUpdate();
+        if (pendingInstall != null && getPackageManager().canRequestPackageInstalls()) {
+            Updater.Release r = pendingInstall; pendingInstall = null; installUpdate(r);
+        } else autoCheckUpdate();
         h.removeCallbacks(loop);
         h.post(loop);
     }
@@ -577,8 +579,57 @@ public class MainActivity extends Activity {
             .show();
     }
 
-    /** 用瀏覽器下載新版 APK，交給系統安裝（App 本身不要求「安裝應用程式」權限，避免被 Play 安全防護誤判） */
+    Updater.Release pendingInstall;
+
+    /** 在 App 裡下載新版 APK，驗證簽章後交給系統安裝（PackageInstaller 工作階段） */
     void installUpdate(Updater.Release r) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            pendingInstall = r;
+            new AlertDialog.Builder(this, R.style.DialogTheme)
+                .setMessage("要在 App 裡直接更新，需要允許鬧鐘「安裝不明應用程式」。\n\n鬧鐘只會安裝從 GitHub 下載、而且簽章跟目前這個 App 一模一樣的新版，安裝前系統還會再問你一次。")
+                .setPositiveButton("去開啟", (d, w) -> {
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
+                    catch (Exception e) { pendingInstall = null; openInBrowser(r); }
+                })
+                .setNeutralButton("改用瀏覽器下載", (d, w) -> { pendingInstall = null; openInBrowser(r); })
+                .setNegativeButton("取消", (d, w) -> pendingInstall = null)
+                .show();
+            return;
+        }
+        if (updating) return;
+        updating = true;
+        setUpdateStatus("下載中…");
+        new Thread(() -> {
+            java.io.File f = null; Exception err = null;
+            try {
+                long[] last = {0};
+                f = Updater.download(this, r, (done, total) -> {
+                    long now = System.currentTimeMillis();
+                    if (now - last[0] < 300) return;
+                    last[0] = now;
+                    String s = total > 0 ? "下載中… " + (done * 100 / total) + "%" : "下載中… " + (done / 1024) + " KB";
+                    runOnUiThread(() -> setUpdateStatus(s));
+                });
+                runOnUiThread(() -> setUpdateStatus("已驗證簽章，準備安裝…"));
+                Updater.install(this, f);
+            } catch (Exception e) { err = e; if (f != null) f.delete(); }
+            final Exception ex = err;
+            runOnUiThread(() -> {
+                updating = false;
+                if (isFinishing()) return;
+                if (ex == null) { setUpdateStatus("請在系統畫面按「更新」"); return; }
+                String why = ex instanceof SecurityException ? ex.getMessage() : "下載失敗，請檢查網路";
+                setUpdateStatus(why);
+                new AlertDialog.Builder(this, R.style.DialogTheme)
+                    .setMessage("沒辦法在 App 裡更新：" + why)
+                    .setPositiveButton("改用瀏覽器下載", (d, w) -> openInBrowser(r))
+                    .setNegativeButton("取消", null)
+                    .show();
+            });
+        }).start();
+    }
+
+    void openInBrowser(Updater.Release r) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r.apkUrl)));
             setUpdateStatus("下載完成後，點通知或在「下載」裡開啟 APK 安裝");
